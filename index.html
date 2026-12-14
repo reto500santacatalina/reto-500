@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1e40af">
+  <title>Reto 500 - ICFES Santa Catalina</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Reto 500</h1>
+      <span class="subtitle">Santa Catalina, Bolívar</span>
+    </div>
+    <div id="estado-red" class="badge online">En línea</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-view="vista-simulacro">Simulacro</button>
+    <button class="tab-btn" data-view="vista-estudiante">Mi Progreso</button>
+    <button class="tab-btn" data-view="vista-institucion">Institución</button>
+    <button class="tab-btn" data-view="vista-municipio">Municipio</button>
+  </nav>
+
+  <main class="container">
+    <!-- VISTA 1: REGISTRO Y SIMULACRO -->
+    <section id="vista-simulacro" class="view active">
+      <div id="panel-inicio" class="card">
+        <h2>Configurar Reto</h2>
+        <label>Nombre completo del estudiante</label>
+        <input type="text" id="est-nombre" placeholder="Ej. María Pérez">
+
+        <label>Institución Educativa</label>
+        <select id="est-institucion">
+          <option value="I.E.T. Agropecuaria Felipe Santiago Escobar">I.E.T. Agropecuaria Felipe Santiago Escobar</option>
+          <option value="I.E. Académica y Técnica de Loma Arena">I.E. Académica y Técnica de Loma Arena</option>
+          <option value="I.E.T. Acuícola Miguel Nevado de Galerazamba">I.E.T. Acuícola Miguel Nevado de Galerazamba</option>
+        </select>
+
+        <label>Grado</label>
+        <select id="est-grado">
+          <option value="11">Grado 11°</option>
+          <option value="10">Grado 10°</option>
+        </select>
+
+        <label>Área a evaluar</label>
+        <select id="filtro-area">
+          <option value="TODAS">Simulacro Integral (Todas las áreas)</option>
+          <option value="Matemáticas">Matemáticas</option>
+          <option value="Lectura Crítica">Lectura Crítica</option>
+          <option value="Sociales y Ciudadanas">Sociales y Ciudadanas</option>
+          <option value="Ciencias Naturales">Ciencias Naturales</option>
+          <option value="Inglés">Inglés</option>
+        </select>
+
+        <button id="btn-iniciar" class="btn-primary">Iniciar Simulacro</button>
+      </div>
+
+      <div id="panel-examen" class="card hidden">
+        <div class="examen-top">
+          <span id="contador-pregunta">Pregunta 1 de 10</span>
+          <span id="etiqueta-area" class="tag">Matemáticas</span>
+        </div>
+        <p id="texto-contexto" class="contexto"></p>
+        <h3 id="texto-pregunta"></h3>
+        <div id="opciones-container" class="opciones"></div>
+        <div class="examen-nav">
+          <button id="btn-siguiente" class="btn-primary">Siguiente</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: ANALÍTICA ESTUDIANTE -->
+    <section id="vista-estudiante" class="view">
+      <div class="card">
+        <h2>Resultados del Estudiante</h2>
+        <div class="score-box">
+          <span class="score-label">Puntaje Global Estimado</span>
+          <strong id="puntaje-global">0</strong>
+          <span class="score-max">/ 500</span>
+        </div>
+        <h3>Desempeño por Área (0 - 100)</h3>
+        <div id="barras-areas"></div>
+        <h3>Subáreas por Mejorar (Prioridad)</h3>
+        <ul id="lista-debilidades" class="lista-alerta"></ul>
+      </div>
+    </section>
+
+    <!-- VISTA 3: ANALÍTICA INSTITUCIONAL -->
+    <section id="vista-institucion" class="view">
+      <div class="card">
+        <h2>Diagnóstico por Institución</h2>
+        <select id="select-reporte-ie">
+          <option value="I.E.T. Agropecuaria Felipe Santiago Escobar">I.E.T. Agropecuaria Felipe Santiago Escobar</option>
+          <option value="I.E. Académica y Técnica de Loma Arena">I.E. Académica y Técnica de Loma Arena</option>
+          <option value="I.E.T. Acuícola Miguel Nevado de Galerazamba">I.E.T. Acuícola Miguel Nevado de Galerazamba</option>
+        </select>
+        <div id="resumen-institucion"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 4: ANALÍTICA MUNICIPAL -->
+    <section id="vista-municipio" class="view">
+      <div class="card">
+        <h2>Consolidado Santa Catalina</h2>
+        <p class="desc">Comparativa institucional y focos de política educativa municipal.</p>
+        <div id="resumen-municipio"></div>
+        <button id="btn-sincronizar" class="btn-secondary">Sincronizar datos pendientes</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="./data/preguntas.js"></script>
+  <script src="./js/db-offline.js"></script>
+  <script src="./js/reportes.js"></script>
+  <script src="./js/simulacro.js"></script>
+  <script src="./js/sync.js"></script>
+</body>
+</html>
