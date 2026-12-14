@@ -1,7 +1,6 @@
 const SyncManager = {
-  // Aquí conectaremos la URL y API Key gratuita de Supabase en la Fase 2
-  SUPABASE_URL: '',
-  SUPABASE_KEY: '',
+  SUPABASE_URL: 'https://bkbspuhotwwkwluuedfn.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_jcLjEr1ldtnpaU1hZ4XCyw_SOeptJtI',
 
   init() {
     this.registrarServiceWorker();
@@ -19,6 +18,10 @@ const SyncManager = {
     document.getElementById('btn-sincronizar')?.addEventListener('click', () => {
       this.intentarSincronizar(true);
     });
+
+    if (navigator.onLine) {
+      this.intentarSincronizar();
+    }
   },
 
   registrarServiceWorker() {
@@ -33,7 +36,7 @@ const SyncManager = {
     const badge = document.getElementById('estado-red');
     if (!badge) return;
     if (navigator.onLine) {
-      badge.textContent = 'En línea';
+      badge.textContent = 'En línea • Nube Activa';
       badge.className = 'badge online';
     } else {
       badge.textContent = 'Sin conexión (Modo Offline)';
@@ -44,42 +47,58 @@ const SyncManager = {
   async intentarSincronizar(manual = false) {
     const pendientes = DBOffline.obtenerPendientes();
     if (!navigator.onLine) {
-      if (manual) alert('No tienes conexión a internet. Tus resultados siguen seguros en el teléfono.');
+      if (manual) alert('No tienes internet. Tus resultados están guardados en el teléfono y subirán solos al recuperar señal.');
       return;
     }
 
     if (pendientes.length === 0) {
-      if (manual) alert('Todos los resultados ya están al día.');
-      return;
-    }
-
-    // Si aún no hemos enlazado la nube externa, avisamos estado local
-    if (!this.SUPABASE_URL) {
       if (manual) {
-        alert(`Tienes ${pendientes.length} resultado(s) listos en el dispositivo. En el siguiente paso conectaremos la nube gratuita para centralizar todos los celulares del municipio.`);
+        await Reportes.renderMunicipio();
+        alert('Todos los datos están sincronizados y actualizados con la nube.');
       }
       return;
     }
 
     try {
+      const payload = pendientes.map(p => ({ ...p, sincronizado: true }));
       const res = await fetch(`${this.SUPABASE_URL}/rest/v1/resultados`, {
         method: 'POST',
         headers: {
           'apikey': this.SUPABASE_KEY,
           'Authorization': `Bearer ${this.SUPABASE_KEY}`,
           'Content-Type': 'application/json',
-          'Prefer': 'return=minimal'
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
         },
-        body: JSON.stringify(pendientes)
+        body: JSON.stringify(payload)
       });
 
       if (res.ok) {
         DBOffline.marcarSincronizados(pendientes.map(p => p.id));
-        Reportes.renderMunicipio();
-        if (manual) alert('¡Sincronización municipal completada con éxito!');
+        await Reportes.renderMunicipio();
+        if (manual) alert(`¡Éxito! Se subieron ${pendientes.length} resultado(s) al consolidado de Santa Catalina.`);
+      } else {
+        const errText = await res.text();
+        console.error('Error Supabase:', errText);
+        if (manual) alert('Hubo un detalle al subir los datos. Revisa tu conexión e intenta de nuevo.');
       }
     } catch (error) {
-      console.error('Error sincronizando:', error);
+      console.error('Error de red:', error);
+    }
+  },
+
+  async obtenerDatosNube() {
+    if (!navigator.onLine) return null;
+    try {
+      const res = await fetch(`${this.SUPABASE_URL}/rest/v1/resultados?select=*&order=fecha.desc`, {
+        headers: {
+          'apikey': this.SUPABASE_KEY,
+          'Authorization': `Bearer ${this.SUPABASE_KEY}`
+        }
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) {
+      return null;
     }
   }
 };

@@ -1,4 +1,18 @@
 const Reportes = {
+  async obtenerDatasetGlobal() {
+    const locales = DBOffline.obtenerTodos();
+    const nube = await SyncManager.obtenerDatosNube();
+    if (!nube) return { datos: locales, fuente: 'Modo Offline (solo este dispositivo)' };
+
+    // Combinar nube + pendientes locales sin duplicar por ID
+    const mapa = new Map();
+    nube.forEach(item => mapa.set(item.id, item));
+    locales.forEach(item => {
+      if (!mapa.has(item.id)) mapa.set(item.id, item);
+    });
+    return { datos: Array.from(mapa.values()), fuente: 'Nube Municipal en Tiempo Real' };
+  },
+
   renderEstudiante() {
     const ultimo = DBOffline.obtenerUltimoResultado();
     const scoreEl = document.getElementById('puntaje-global');
@@ -43,19 +57,21 @@ const Reportes = {
     }
   },
 
-  renderInstitucion() {
+  async renderInstitucion() {
     const ieSeleccionada = document.getElementById('select-reporte-ie').value;
     const contenedor = document.getElementById('resumen-institucion');
-    const todos = DBOffline.obtenerTodos().filter(r => r.institucion === ieSeleccionada);
+    contenedor.innerHTML = '<p style="margin-top:1rem; color:#64748b;">Cargando datos institucionales...</p>';
+
+    const { datos, fuente } = await this.obtenerDatasetGlobal();
+    const todos = datos.filter(r => r.institucion === ieSeleccionada);
 
     if (todos.length === 0) {
-      contenedor.innerHTML = '<p style="margin-top:1rem; color:#64748b;">No hay simulacros registrados en este dispositivo para esta institución.</p>';
+      contenedor.innerHTML = `<p style="margin-top:1rem; color:#64748b;">No hay simulacros registrados aún para esta institución (${fuente}).</p>`;
       return;
     }
 
     const promedioGlobal = Math.round(todos.reduce((acc, r) => acc + r.puntajeGlobal, 0) / todos.length);
 
-    // Contar subáreas más falladas en el colegio
     const conteoFallas = {};
     todos.forEach(r => {
       (r.subareasFalladas || []).forEach(f => {
@@ -66,14 +82,15 @@ const Reportes = {
 
     const topFallas = Object.entries(conteoFallas)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 4);
+      .slice(0, 5);
 
     let htmlFallas = topFallas.length
       ? topFallas.map(([tema, cant]) => `<li><strong>${tema}:</strong> ${cant} fallos registrados</li>`).join('')
       : '<li style="background:#dcfce7; border-color:#16a34a;">Sin debilidades críticas registradas.</li>';
 
     contenedor.innerHTML = `
-      <div class="score-box" style="margin-top:1rem;">
+      <p style="font-size:0.78rem; color:#1e40af; margin-top:0.5rem;">Fuente: ${fuente}</p>
+      <div class="score-box" style="margin-top:0.75rem;">
         <span class="score-label">Promedio Institucional (${todos.length} simulacros)</span>
         <strong>${promedioGlobal}</strong>
         <span class="score-max">/ 500</span>
@@ -83,44 +100,47 @@ const Reportes = {
     `;
   },
 
-  renderMunicipio() {
+  async renderMunicipio() {
     const contenedor = document.getElementById('resumen-municipio');
-    const todos = DBOffline.obtenerTodos();
+    contenedor.innerHTML = '<p style="color:#64748b;">Consultando consolidado de Santa Catalina...</p>';
+
+    const { datos, fuente } = await this.obtenerDatasetGlobal();
     const instituciones = [
       'I.E.T. Agropecuaria Felipe Santiago Escobar',
       'I.E. Académica y Técnica de Loma Arena',
       'I.E.T. Acuícola Miguel Nevado de Galerazamba'
     ];
 
-    if (todos.length === 0) {
-      contenedor.innerHTML = '<p style="color:#64748b;">Realiza al menos un simulacro para ver las estadísticas de Santa Catalina.</p>';
+    if (datos.length === 0) {
+      contenedor.innerHTML = '<p style="color:#64748b;">Realiza el primer simulacro para inaugurar las estadísticas de Santa Catalina.</p>';
       return;
     }
 
-    const promedioMuni = Math.round(todos.reduce((acc, r) => acc + r.puntajeGlobal, 0) / todos.length);
+    const promedioMuni = Math.round(datos.reduce((acc, r) => acc + r.puntajeGlobal, 0) / datos.length);
     const pendientes = DBOffline.obtenerPendientes().length;
 
     let filasIE = instituciones.map(ie => {
-      const regs = todos.filter(r => r.institucion === ie);
+      const regs = datos.filter(r => r.institucion === ie);
       const prom = regs.length ? Math.round(regs.reduce((a, b) => a + b.puntajeGlobal, 0) / regs.length) : 'Sin datos';
       return `
         <div class="stat-row">
-          <span>${ie}</span>
+          <span>${ie} <small style="color:#64748b;">(${regs.length})</small></span>
           <strong>${prom} ${regs.length ? 'pts' : ''}</strong>
         </div>
       `;
     }).join('');
 
     contenedor.innerHTML = `
+      <p style="font-size:0.78rem; color:#1e40af; margin-bottom:0.75rem;">Fuente: ${fuente}</p>
       <div class="score-box">
-        <span class="score-label">Promedio Municipal Santa Catalina (${todos.length} pruebas)</span>
+        <span class="score-label">Promedio Municipal Santa Catalina (${datos.length} pruebas)</span>
         <strong>${promedioMuni}</strong>
         <span class="score-max">/ 500</span>
       </div>
       <h3>Comparativa por Institución Educativa</h3>
       ${filasIE}
       <p style="margin-top:1rem; font-size:0.85rem; color:#64748b;">
-        Registros pendientes por subir a la nube: <strong>${pendientes}</strong>
+        Pendientes en este teléfono por subir: <strong>${pendientes}</strong>
       </p>
     `;
   }
