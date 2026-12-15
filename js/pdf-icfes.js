@@ -106,7 +106,11 @@ const GeneradorPDF = {
       alert('Desbloquea primero la vista institucional con tu PIN docente.');
       return;
     }
-    const ie = document.getElementById('select-reporte-ie').value;
+        const ie = document.getElementById('select-reporte-ie').value;
+    if (!Reportes.institucionesDesbloqueadas.has(ie) && !Reportes.accesoConcedidoMuni) {
+      alert(`Desbloquea primero la vista de ${ie} con su PIN docente.`);
+      return;
+    }
     const salonSel = document.getElementById('filtro-salon-ie').value;
     const filtro = document.getElementById('filtro-mod-ie').value;
     const { datos } = await Reportes.obtenerDatasetGlobal();

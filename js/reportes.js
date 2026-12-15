@@ -5,7 +5,7 @@ const Reportes = {
     'I.E.T. Acuícola Miguel Nevado de Galerazamba': 'GALERA2026',
     'MUNICIPIO': 'CATALINA500'
   },
-  accesoConcedidoIE: false,
+  institucionesDesbloqueadas: new Set(),
   accesoConcedidoMuni: false,
 
   async obtenerDatasetGlobal() {
@@ -102,13 +102,17 @@ const Reportes = {
     const filtroMod = document.getElementById('filtro-mod-ie').value;
     const contenedor = document.getElementById('resumen-institucion');
 
-    if (!this.accesoConcedidoIE) {
+        if (!this.institucionesDesbloqueadas.has(ieSeleccionada) && !this.accesoConcedidoMuni) {
       const pin = prompt(`Ingresa el PIN docente para ${ieSeleccionada}:`);
-      if (!pin || pin.trim().toUpperCase() !== this.PINES[ieSeleccionada]) {
-        contenedor.innerHTML = '<p style="color:#dc2626; margin-top:1rem;">🔒 Acceso restringido a docentes y directivos de la institución.</p>';
+      const limpio = pin ? pin.trim().toUpperCase() : '';
+      if (limpio === this.PINES.MUNICIPIO) {
+        this.accesoConcedidoMuni = true;
+      } else if (limpio === this.PINES[ieSeleccionada]) {
+        this.institucionesDesbloqueadas.add(ieSeleccionada);
+      } else {
+        contenedor.innerHTML = `<p style="color:#dc2626; margin-top:1rem;">🔒 Acceso restringido. PIN incorrecto para <strong>${ieSeleccionada}</strong>.</p>`;
         return;
       }
-      this.accesoConcedidoIE = true;
     }
 
     contenedor.innerHTML = '<p style="margin-top:1rem; color:#64748b;">Analizando datos institucionales...</p>';

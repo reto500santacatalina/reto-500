@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reto500-v7';
+const CACHE_NAME = 'reto500-v8';
 const ASSETS = [
   './',
   './index.html',
