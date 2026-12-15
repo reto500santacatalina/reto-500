@@ -17,13 +17,33 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Autocompletar perfil local sin pedir documentos de identidad
+    function actualizarBarraSesion() {
+    const p = JSON.parse(localStorage.getItem('reto500_perfil') || 'null');
+    const infoEl = document.getElementById('info-sesion-activa');
+    if (p && p.nombre) {
+      infoEl.textContent = `👤 ${p.nombre} • ${p.grado}°-${p.salon} (${p.institucion.split(' ').slice(-2).join(' ')})`;
+    } else {
+      infoEl.textContent = '👤 Sin sesión iniciada';
+    }
+  }
+
   const perfilGuardado = JSON.parse(localStorage.getItem('reto500_perfil') || 'null');
   if (perfilGuardado) {
     document.getElementById('est-nombre').value = perfilGuardado.nombre || '';
+    document.getElementById('est-pin').value = perfilGuardado.pin || '';
     document.getElementById('est-institucion').value = perfilGuardado.institucion || '';
     document.getElementById('est-grado').value = perfilGuardado.grado || '11';
     document.getElementById('est-salon').value = perfilGuardado.salon || 'A';
   }
+  actualizarBarraSesion();
+
+  document.getElementById('btn-cambiar-sesion')?.addEventListener('click', () => {
+    localStorage.removeItem('reto500_perfil');
+    document.getElementById('est-nombre').value = '';
+    document.getElementById('est-pin').value = '';
+    actualizarBarraSesion();
+    document.querySelector('[data-view="vista-simulacro"]').click();
+  });
 
   const selectModalidad = document.getElementById('select-modalidad');
   const descModalidad = document.getElementById('desc-modalidad');
@@ -68,9 +88,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   btnIniciar.addEventListener('click', async () => {
-    const nombre = document.getElementById('est-nombre').value.trim();
-    if (!nombre) {
-      alert('Por favor ingresa tu nombre o alias.');
+        const nombre = document.getElementById('est-nombre').value.trim();
+    const pin = document.getElementById('est-pin').value.trim();
+    if (!nombre || pin.length < 4) {
+      alert('Ingresa tu nombre/alias y un PIN personal de 4 dígitos.');
       return;
     }
 
@@ -121,8 +142,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    datosEstudiante = { nombre, institucion, grado, salon, modalidad, simulacroId, areaEvaluada };
-    localStorage.setItem('reto500_perfil', JSON.stringify({ nombre, institucion, grado, salon }));
+        datosEstudiante = { nombre, pin_estudiante: pin, institucion, grado, salon, modalidad, simulacroId, areaEvaluada };
+    localStorage.setItem('reto500_perfil', JSON.stringify({ nombre, pin, institucion, grado, salon }));
+    actualizarBarraSesion();
     indiceActual = 0;
     respuestasUsuario = new Array(preguntasActuales.length).fill(null);
 

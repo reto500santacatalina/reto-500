@@ -15,6 +15,10 @@
       <span class="subtitle">Santa Catalina, Bolívar</span>
     </div>
     <div id="estado-red" class="badge online">En línea</div>
+      <div id="barra-sesion" class="barra-sesion">
+    <span id="info-sesion-activa">👤 Sin sesión activa</span>
+    <button id="btn-cambiar-sesion" type="button" class="btn-mini">Cambiar / Cerrar</button>
+  </div>
   </header>
 
   <nav class="tabs">
@@ -30,8 +34,11 @@
       <div id="panel-inicio" class="card">
         <h2>Configurar Entrenamiento</h2>
         
-        <label>Nombre o Alias del estudiante</label>
+                <label>Nombre o Alias del estudiante</label>
         <input type="text" id="est-nombre" placeholder="Ej. María P. (Sin número de documento)">
+
+        <label>PIN Personal (4 dígitos para proteger tu diagnóstico)</label>
+        <input type="password" id="est-pin" maxlength="4" inputmode="numeric" placeholder="Ej. 1234">
 
         <label>Institución Educativa</label>
         <select id="est-institucion">
@@ -116,7 +123,8 @@
     <!-- VISTA 2: DIAGNÓSTICO ESTUDIANTE -->
     <section id="vista-estudiante" class="view">
       <div class="card">
-        <h2>Mi Diagnóstico Integral</h2>
+                <h2>Mi Diagnóstico Integral</h2>
+        <p id="subtitulo-estudiante" class="desc" style="font-weight:bold; color:#1e40af;"></p>
         <div class="grid-2">
           <div class="score-box">
             <span class="score-label">Último Puntaje</span>

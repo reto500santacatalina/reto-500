@@ -19,12 +19,13 @@ const GeneradorPDF = {
     setTimeout(() => window.print(), 250);
   },
 
-  generarBoletinEstudiante() {
-    const todos = DBOffline.obtenerTodos();
-    if (!todos.length) {
-      alert('Realiza al menos un simulacro antes de generar tu boletín.');
+    async generarBoletinEstudiante() {
+    const sesion = await Reportes.obtenerResultadosEstudianteActivo();
+    if (!sesion || !sesion.propios.length) {
+      alert('Inicia sesión con tu Alias y PIN y realiza al menos un simulacro antes de generar tu boletín.');
       return;
     }
+    const todos = sesion.propios;
     const ultimo = todos[todos.length - 1];
     const fecha = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
     const areas = ['Matemáticas', 'Lectura Crítica', 'Sociales y Ciudadanas', 'Ciencias Naturales', 'Inglés'];

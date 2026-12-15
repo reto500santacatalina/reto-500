@@ -163,3 +163,13 @@ input, select {
   .icfes-section-title { font-size: 13px; color: #1e3a8a; border-left: 4px solid #1e3a8a; padding-left: 8px; margin: 14px 0 8px; text-transform: uppercase; }
   .icfes-footer { margin-top: 20px; border-top: 1px solid #cbd5e1; padding-top: 8px; font-size: 9px; color: #64748b; text-align: center; }
 }
+
+.barra-sesion {
+  background: #dbeafe; color: #1e3a8a; padding: 0.45rem 1rem;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.82rem; font-weight: 600; border-bottom: 1px solid #bfdbfe;
+}
+.btn-mini {
+  background: #1e40af; color: #fff; border: none; border-radius: 5px;
+  padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+}

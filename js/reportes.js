@@ -27,24 +27,61 @@ const Reportes = {
     return datos;
   },
 
-  renderEstudiante() {
-    const todosLocales = DBOffline.obtenerTodos();
-    const ultimo = todosLocales.length ? todosLocales[todosLocales.length - 1] : null;
-    const oficiales = todosLocales.filter(r => r.modalidad === 'simulacro_general');
-    const ultimoOficial = oficiales.length ? oficiales[oficiales.length - 1] : null;
+    async obtenerResultadosEstudianteActivo() {
+    let perfil = JSON.parse(localStorage.getItem('reto500_perfil') || 'null');
+    if (!perfil || !perfil.nombre || !perfil.pin) {
+      const nombre = prompt('Inicia sesión para ver tu diagnóstico.\nEscribe tu Nombre o Alias exacto:');
+      if (!nombre || !nombre.trim()) return null;
+      const pin = prompt('Escribe tu PIN personal de 4 dígitos:');
+      if (!pin || pin.trim().length < 4) return null;
+      const institucion = document.getElementById('est-institucion').value;
+      const grado = document.getElementById('est-grado').value;
+      const salon = document.getElementById('est-salon').value;
+      perfil = { nombre: nombre.trim(), pin: pin.trim(), institucion, grado, salon };
+      localStorage.setItem('reto500_perfil', JSON.stringify(perfil));
+    }
 
+    const { datos } = await this.obtenerDatasetGlobal();
+    const propios = datos.filter(r =>
+      (r.nombre || '').trim().toLowerCase() === perfil.nombre.toLowerCase() &&
+      String(r.pin_estudiante || '0000') === String(perfil.pin)
+    );
+    return { perfil, propios };
+  },
+
+  async renderEstudiante() {
     const scoreEl = document.getElementById('puntaje-global');
     const oficialEl = document.getElementById('puntaje-oficial');
     const barrasEl = document.getElementById('barras-areas');
     const debilidadesEl = document.getElementById('lista-debilidades');
+    const subtituloEl = document.getElementById('subtitulo-estudiante');
 
-    if (!ultimo) {
-      scoreEl.textContent = '0';
+    const sesion = await this.obtenerResultadosEstudianteActivo();
+    if (!sesion) {
+      subtituloEl.textContent = '🔒 Inicia sesión con tu Alias y PIN de 4 dígitos para ver tus resultados.';
+      scoreEl.textContent = '--';
       oficialEl.textContent = '--';
-      barrasEl.innerHTML = '<p class="desc">Aún no has realizado ningún entrenamiento.</p>';
+      barrasEl.innerHTML = '<p class="desc">Debes iniciar sesión o completar tu primer reto para ver tu diagnóstico personal.</p>';
       debilidadesEl.innerHTML = '';
       return;
     }
+
+    const { perfil, propios } = sesion;
+    subtituloEl.textContent = `Estudiante: ${perfil.nombre} • ${perfil.institucion} (${perfil.grado}°-${perfil.salon})`;
+
+    if (!propios.length) {
+      scoreEl.textContent = '0';
+      oficialEl.textContent = '--';
+      barrasEl.innerHTML = '<p class="desc">No tienes pruebas registradas aún con este Alias y PIN. ¡Realiza tu primer reto en la pestaña Practicar!</p>';
+      debilidadesEl.innerHTML = '';
+      return;
+    }
+
+    // Ordenar del más antiguo al más reciente
+    propios.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+    const ultimo = propios[propios.length - 1];
+    const oficiales = propios.filter(r => r.modalidad === 'simulacro_general');
+    const ultimoOficial = oficiales.length ? oficiales[oficiales.length - 1] : null;
 
     scoreEl.textContent = ultimo.puntajeGlobal;
     oficialEl.textContent = ultimoOficial ? ultimoOficial.puntajeGlobal : '--';
@@ -52,7 +89,7 @@ const Reportes = {
 
     const areas = ['Matemáticas', 'Lectura Crítica', 'Sociales y Ciudadanas', 'Ciencias Naturales', 'Inglés'];
     areas.forEach(area => {
-      const vals = todosLocales
+      const vals = propios
         .map(r => r.puntajesPorArea ? r.puntajesPorArea[area] : null)
         .filter(v => v !== null && v !== undefined);
 
@@ -74,7 +111,7 @@ const Reportes = {
     });
 
     const conteoSub = {};
-    todosLocales.forEach(r => {
+    propios.forEach(r => {
       (r.subareasFalladas || []).forEach(f => {
         const k = `${f.area}|${f.subarea}|${f.competencia}`;
         conteoSub[k] = (conteoSub[k] || 0) + 1;
