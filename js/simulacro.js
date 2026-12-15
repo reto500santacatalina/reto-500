@@ -16,6 +16,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Autocompletar perfil local sin pedir documentos de identidad
+  const perfilGuardado = JSON.parse(localStorage.getItem('reto500_perfil') || 'null');
+  if (perfilGuardado) {
+    document.getElementById('est-nombre').value = perfilGuardado.nombre || '';
+    document.getElementById('est-institucion').value = perfilGuardado.institucion || '';
+    document.getElementById('est-grado').value = perfilGuardado.grado || '11';
+    document.getElementById('est-salon').value = perfilGuardado.salon || 'A';
+  }
+
   const selectModalidad = document.getElementById('select-modalidad');
   const descModalidad = document.getElementById('desc-modalidad');
   const grupoArea = document.getElementById('grupo-area');
@@ -61,12 +70,13 @@ document.addEventListener('DOMContentLoaded', () => {
   btnIniciar.addEventListener('click', async () => {
     const nombre = document.getElementById('est-nombre').value.trim();
     if (!nombre) {
-      alert('Por favor ingresa el nombre del estudiante.');
+      alert('Por favor ingresa tu nombre o alias.');
       return;
     }
 
     const institucion = document.getElementById('est-institucion').value;
     const grado = document.getElementById('est-grado').value;
+    const salon = document.getElementById('est-salon').value;
     const modalidad = selectModalidad.value;
     let simulacroId = 'LIBRE';
     let areaEvaluada = 'TODAS';
@@ -87,13 +97,9 @@ document.addEventListener('DOMContentLoaded', () => {
         alert(check.mensaje);
         return;
       }
-            simulacroId = check.simulacro.id;
+      simulacroId = check.simulacro.id;
       const cuotas = check.simulacro.preguntas_por_area || {
-        'Matemáticas': 5,
-        'Lectura Crítica': 5,
-        'Sociales y Ciudadanas': 5,
-        'Ciencias Naturales': 5,
-        'Inglés': 5
+        'Matemáticas': 5, 'Lectura Crítica': 5, 'Sociales y Ciudadanas': 5, 'Ciencias Naturales': 5, 'Inglés': 5
       };
       const ordenAreas = ['Matemáticas', 'Lectura Crítica', 'Sociales y Ciudadanas', 'Ciencias Naturales', 'Inglés'];
       preguntasActuales = ordenAreas.flatMap(area => {
@@ -106,7 +112,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (modalidad === 'reto_rapido') {
       preguntasActuales = mezclar(BANCO_PREGUNTAS).slice(0, 5);
     } else {
-      // mini_simulacro: 3 aleatorias por área
       const areas = ['Matemáticas', 'Lectura Crítica', 'Sociales y Ciudadanas', 'Ciencias Naturales', 'Inglés'];
       preguntasActuales = areas.flatMap(a => mezclar(BANCO_PREGUNTAS.filter(p => p.area === a)).slice(0, 3));
     }
@@ -116,7 +121,8 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    datosEstudiante = { nombre, institucion, grado, modalidad, simulacroId, areaEvaluada };
+    datosEstudiante = { nombre, institucion, grado, salon, modalidad, simulacroId, areaEvaluada };
+    localStorage.setItem('reto500_perfil', JSON.stringify({ nombre, institucion, grado, salon }));
     indiceActual = 0;
     respuestasUsuario = new Array(preguntasActuales.length).fill(null);
 
@@ -133,7 +139,8 @@ document.addEventListener('DOMContentLoaded', () => {
       `Pregunta ${indiceActual + 1} de ${preguntasActuales.length}`;
     document.getElementById('etiqueta-area').textContent = `${p.area} • ${p.subarea}`;
     document.getElementById('texto-contexto').textContent = p.contexto;
-       const graficoEl = document.getElementById('contenedor-grafico');
+
+    const graficoEl = document.getElementById('contenedor-grafico');
     if (p.grafico) {
       graficoEl.innerHTML = p.grafico;
       graficoEl.classList.remove('hidden');
@@ -144,9 +151,9 @@ document.addEventListener('DOMContentLoaded', () => {
       graficoEl.innerHTML = '';
       graficoEl.classList.add('hidden');
     }
+
     document.getElementById('texto-pregunta').textContent = p.pregunta;
 
-    // Resetear pista y explicación
     cajaPista.classList.add('hidden');
     cajaExplicacion.classList.add('hidden');
     btnPista.classList.toggle('hidden', esOficial);
@@ -160,7 +167,6 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.textContent = opcion;
 
       btn.addEventListener('click', () => {
-        // Si ya respondió en modo didáctico, bloquear cambio
         if (!esOficial && respuestasUsuario[indiceActual] !== null) return;
 
         respuestasUsuario[indiceActual] = idx;
@@ -170,7 +176,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (esOficial) {
           btn.classList.add('selected');
         } else {
-          // Retroalimentación inmediata
           const acierto = idx === p.correcta;
           btn.classList.add(acierto ? 'correcta' : 'incorrecta');
           if (!acierto && todosBtns[p.correcta]) {

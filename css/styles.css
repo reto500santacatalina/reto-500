@@ -119,3 +119,47 @@ input, select {
 .tabla-icfes { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0 auto; }
 .tabla-icfes th, .tabla-icfes td { border: 1px solid #cbd5e1; padding: 0.45rem; text-align: center; }
 .tabla-icfes th { background: #eff6ff; color: var(--primary-dark); }
+
+.grafico-box {
+  background: #ffffff; border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.75rem; margin-bottom: 0.85rem; text-align: center; overflow-x: auto;
+}
+.grafico-box svg, .grafico-box img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.tabla-icfes { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0 auto; }
+.tabla-icfes th, .tabla-icfes td { border: 1px solid #cbd5e1; padding: 0.45rem; text-align: center; }
+.tabla-icfes th { background: #eff6ff; color: var(--primary-dark); }
+
+.solo-impresion { display: none; }
+
+@media print {
+  body * { visibility: hidden; }
+  #zona-impresion-icfes, #zona-impresion-icfes * { visibility: visible; }
+  #zona-impresion-icfes {
+    display: block !important; position: absolute; left: 0; top: 0; width: 100%;
+    background: #fff; color: #0f172a; font-family: Arial, sans-serif; padding: 15px; box-sizing: border-box;
+  }
+  .icfes-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 3px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 15px;
+  }
+  .icfes-header h1 { font-size: 18px; color: #1e3a8a; margin: 0; text-transform: uppercase; }
+  .icfes-header p { font-size: 11px; color: #475569; margin: 2px 0 0; }
+  .icfes-badge { background: #1e3a8a; color: #fff; padding: 6px 10px; font-size: 11px; font-weight: bold; border-radius: 4px; }
+  .icfes-meta { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 11px; }
+  .icfes-meta td { border: 1px solid #cbd5e1; padding: 6px 8px; }
+  .icfes-score-banner {
+    display: flex; justify-content: space-around; align-items: center;
+    background: #f1f5f9; border: 1px solid #94a3b8; border-radius: 6px; padding: 12px; margin-bottom: 15px; text-align: center;
+  }
+  .icfes-score-banner .big-num { font-size: 32px; font-weight: 800; color: #1e3a8a; display: block; }
+  .icfes-tabla { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 11px; }
+  .icfes-tabla th { background: #1e3a8a; color: #fff; padding: 7px; text-align: left; }
+  .icfes-tabla td { border: 1px solid #cbd5e1; padding: 7px; }
+  .nivel-tag { padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; }
+  .nivel-avanzado { background: #dcfce7; color: #166534; }
+  .nivel-satisfactorio { background: #dbeafe; color: #1e40af; }
+  .nivel-minimo { background: #fef3c7; color: #92400e; }
+  .nivel-insuficiente { background: #fee2e2; color: #991b1b; }
+  .icfes-section-title { font-size: 13px; color: #1e3a8a; border-left: 4px solid #1e3a8a; padding-left: 8px; margin: 14px 0 8px; text-transform: uppercase; }
+  .icfes-footer { margin-top: 20px; border-top: 1px solid #cbd5e1; padding-top: 8px; font-size: 9px; color: #64748b; text-align: center; }
+}

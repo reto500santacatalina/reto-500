@@ -1,4 +1,13 @@
 const Reportes = {
+  PINES: {
+    'I.E.T. Agropecuaria Felipe Santiago Escobar': 'FSE2026',
+    'I.E. Académica y Técnica de Loma Arena': 'LOMA2026',
+    'I.E.T. Acuícola Miguel Nevado de Galerazamba': 'GALERA2026',
+    'MUNICIPIO': 'CATALINA500'
+  },
+  accesoConcedidoIE: false,
+  accesoConcedidoMuni: false,
+
   async obtenerDatasetGlobal() {
     const locales = DBOffline.obtenerTodos();
     const nube = await SyncManager.obtenerDatosNube();
@@ -13,12 +22,8 @@ const Reportes = {
   },
 
   filtrarPorTipo(datos, filtro) {
-    if (filtro === 'simulacro_general') {
-      return datos.filter(r => r.modalidad === 'simulacro_general');
-    }
-    if (filtro === 'PRACTICA') {
-      return datos.filter(r => r.modalidad !== 'simulacro_general');
-    }
+    if (filtro === 'simulacro_general') return datos.filter(r => r.modalidad === 'simulacro_general');
+    if (filtro === 'PRACTICA') return datos.filter(r => r.modalidad !== 'simulacro_general');
     return datos;
   },
 
@@ -45,7 +50,6 @@ const Reportes = {
     oficialEl.textContent = ultimoOficial ? ultimoOficial.puntajeGlobal : '--';
     barrasEl.innerHTML = '';
 
-    // Promedio acumulado por área en todo el historial del estudiante
     const areas = ['Matemáticas', 'Lectura Crítica', 'Sociales y Ciudadanas', 'Ciencias Naturales', 'Inglés'];
     areas.forEach(area => {
       const vals = todosLocales
@@ -69,7 +73,6 @@ const Reportes = {
       `;
     });
 
-    // Subáreas más falladas históricamente por el estudiante
     const conteoSub = {};
     todosLocales.forEach(r => {
       (r.subareasFalladas || []).forEach(f => {
@@ -95,20 +98,53 @@ const Reportes = {
 
   async renderInstitucion() {
     const ieSeleccionada = document.getElementById('select-reporte-ie').value;
+    const salonSeleccionado = document.getElementById('filtro-salon-ie').value;
     const filtroMod = document.getElementById('filtro-mod-ie').value;
     const contenedor = document.getElementById('resumen-institucion');
+
+    if (!this.accesoConcedidoIE) {
+      const pin = prompt(`Ingresa el PIN docente para ${ieSeleccionada}:`);
+      if (!pin || pin.trim().toUpperCase() !== this.PINES[ieSeleccionada]) {
+        contenedor.innerHTML = '<p style="color:#dc2626; margin-top:1rem;">🔒 Acceso restringido a docentes y directivos de la institución.</p>';
+        return;
+      }
+      this.accesoConcedidoIE = true;
+    }
+
     contenedor.innerHTML = '<p style="margin-top:1rem; color:#64748b;">Analizando datos institucionales...</p>';
 
     const { datos, fuente } = await this.obtenerDatasetGlobal();
     const deEstaIE = datos.filter(r => r.institucion === ieSeleccionada);
-    const filtrados = this.filtrarPorTipo(deEstaIE, filtroMod);
+    let filtrados = this.filtrarPorTipo(deEstaIE, filtroMod);
+
+    if (salonSeleccionado !== 'TODOS') {
+      const [gradoBuscado, salonBuscado] = salonSeleccionado.split('-');
+      filtrados = filtrados.filter(r => String(r.grado) === gradoBuscado && (r.salon || 'A') === salonBuscado);
+    }
 
     if (filtrados.length === 0) {
-      contenedor.innerHTML = `<p style="margin-top:1rem; color:#64748b;">Sin registros en esta modalidad para ${ieSeleccionada} (${fuente}).</p>`;
+      contenedor.innerHTML = `<p style="margin-top:1rem; color:#64748b;">Sin registros para este filtro (${fuente}).</p>`;
       return;
     }
 
     const promedioGlobal = Math.round(filtrados.reduce((acc, r) => acc + r.puntajeGlobal, 0) / filtrados.length);
+
+    let htmlSalones = '';
+    if (salonSeleccionado === 'TODOS') {
+      const grupos = {};
+      filtrados.forEach(r => {
+        const key = `${r.grado}°-${r.salon || 'A'}`;
+        if (!grupos[key]) grupos[key] = [];
+        grupos[key].push(r.puntajeGlobal);
+      });
+      const filasSalones = Object.entries(grupos)
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([sal, pts]) => {
+          const promSal = Math.round(pts.reduce((x, y) => x + y, 0) / pts.length);
+          return `<div class="stat-row"><span>Salón ${sal} <small style="color:#64748b;">(${pts.length} pruebas)</small></span><strong>${promSal} pts</strong></div>`;
+        }).join('');
+      htmlSalones = `<h3>Rendimiento Comparativo por Salón</h3>${filasSalones}`;
+    }
 
     const conteoFallas = {};
     filtrados.forEach(r => {
@@ -122,25 +158,37 @@ const Reportes = {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5);
 
-    let htmlFallas = topFallas.length
+    const htmlFallas = topFallas.length
       ? topFallas.map(([tema, cant]) => `<li><strong>${tema}:</strong> ${cant} fallos acumulados</li>`).join('')
       : '<li style="background:#dcfce7; border-color:#16a34a;">Sin debilidades críticas en este corte.</li>';
+
+    const tituloAlcance = salonSeleccionado === 'TODOS' ? 'Institución General' : `Salón ${salonSeleccionado.replace('-', '°-')}`;
 
     contenedor.innerHTML = `
       <p style="font-size:0.78rem; color:#1e40af; margin-top:0.5rem;">Fuente: ${fuente}</p>
       <div class="score-box" style="margin-top:0.75rem;">
-        <span class="score-label">Promedio Institucional (${filtrados.length} pruebas)</span>
+        <span class="score-label">Promedio ${tituloAlcance} (${filtrados.length} pruebas)</span>
         <strong>${promedioGlobal}</strong>
         <span class="score-max">/ 500</span>
       </div>
-      <h3>Focos de Intervención Pedagógica (Subáreas más débiles)</h3>
+      ${htmlSalones}
+      <h3>Focos de Intervención Pedagógica (Top Debilidades)</h3>
       <ul class="lista-alerta">${htmlFallas}</ul>
     `;
   },
 
   async renderMunicipio() {
-    const filtroMod = document.getElementById('filtro-mod-muni').value;
     const contenedor = document.getElementById('resumen-municipio');
+    if (!this.accesoConcedidoMuni) {
+      const pin = prompt('Ingresa el PIN de Administración Municipal (Santa Catalina):');
+      if (!pin || pin.trim().toUpperCase() !== this.PINES.MUNICIPIO) {
+        contenedor.innerHTML = '<p style="color:#dc2626; margin-top:1rem;">🔒 Acceso exclusivo para la Administración Municipal.</p>';
+        return;
+      }
+      this.accesoConcedidoMuni = true;
+    }
+
+    const filtroMod = document.getElementById('filtro-mod-muni').value;
     contenedor.innerHTML = '<p style="color:#64748b;">Consolidando indicadores de Santa Catalina...</p>';
 
     const { datos, fuente } = await this.obtenerDatasetGlobal();
@@ -170,7 +218,6 @@ const Reportes = {
       `;
     }).join('');
 
-    // Brecha crítica municipal
     const conteoMuni = {};
     filtrados.forEach(r => {
       (r.subareasFalladas || []).forEach(f => {
@@ -200,5 +247,6 @@ const Reportes = {
 };
 
 document.getElementById('select-reporte-ie')?.addEventListener('change', () => Reportes.renderInstitucion());
+document.getElementById('filtro-salon-ie')?.addEventListener('change', () => Reportes.renderInstitucion());
 document.getElementById('filtro-mod-ie')?.addEventListener('change', () => Reportes.renderInstitucion());
 document.getElementById('filtro-mod-muni')?.addEventListener('change', () => Reportes.renderMunicipio());

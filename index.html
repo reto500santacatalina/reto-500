@@ -30,8 +30,8 @@
       <div id="panel-inicio" class="card">
         <h2>Configurar Entrenamiento</h2>
         
-        <label>Nombre completo del estudiante</label>
-        <input type="text" id="est-nombre" placeholder="Ej. María Pérez">
+        <label>Nombre o Alias del estudiante</label>
+        <input type="text" id="est-nombre" placeholder="Ej. María P. (Sin número de documento)">
 
         <label>Institución Educativa</label>
         <select id="est-institucion">
@@ -40,25 +40,37 @@
           <option value="I.E.T. Acuícola Miguel Nevado de Galerazamba">I.E.T. Acuícola Miguel Nevado de Galerazamba</option>
         </select>
 
-        <label>Grado</label>
-        <select id="est-grado">
-          <option value="11">Grado 11°</option>
-          <option value="10">Grado 10°</option>
-        </select>
+        <div class="grid-2" style="margin-top:0.5rem; margin-bottom:0;">
+          <div>
+            <label style="margin-top:0;">Grado</label>
+            <select id="est-grado">
+              <option value="11">Grado 11°</option>
+              <option value="10">Grado 10°</option>
+            </select>
+          </div>
+          <div>
+            <label style="margin-top:0;">Salón / Grupo</label>
+            <select id="est-salon">
+              <option value="A">Salón A (01)</option>
+              <option value="B">Salón B (02)</option>
+              <option value="C">Salón C (03)</option>
+              <option value="D">Salón D (04)</option>
+            </select>
+          </div>
+        </div>
 
         <label>Modalidad de Prueba</label>
         <select id="select-modalidad">
           <option value="reto_rapido">⚡ Reto Rápido (5 preguntas mixtas • Práctica diaria)</option>
-          <option value="mini_simulacro">🎯 Mini Simulacro (10 preguntas balanceadas • Seguimiento)</option>
+          <option value="mini_simulacro">🎯 Mini Simulacro (15 preguntas balanceadas • Seguimiento)</option>
           <option value="profundizacion">🔬 Profundización por Área (Enfoque temático)</option>
           <option value="simulacro_general">🏛️ Simulacro General Oficial (Corte Municipal)</option>
         </select>
 
         <p id="desc-modalidad" class="info-box">
-          Entrenamiento ágil de 5 preguntas aleatorias para mantener el hábito de estudio sin afectar promedios oficiales.
+          5 preguntas aleatorias con pistas y explicación inmediata para estudio diario.
         </p>
 
-        <!-- Selector visible solo en Profundización -->
         <div id="grupo-area" class="hidden">
           <label>Selecciona el Área a Profundizar</label>
           <select id="filtro-area">
@@ -70,7 +82,6 @@
           </select>
         </div>
 
-        <!-- Campo visible solo en Simulacro General -->
         <div id="grupo-codigo" class="hidden">
           <label>Código de Autorización del Simulacro Oficial</label>
           <input type="text" id="codigo-simulacro" placeholder="Ej. CATALINA1" style="text-transform: uppercase;">
@@ -80,7 +91,7 @@
         <button id="btn-iniciar" class="btn-primary">Comenzar Ahora</button>
       </div>
 
-                  <div id="panel-examen" class="card hidden">
+      <div id="panel-examen" class="card hidden">
         <div class="examen-top">
           <span id="contador-pregunta">Pregunta 1 de 5</span>
           <span id="etiqueta-area" class="tag">Matemáticas</span>
@@ -122,6 +133,7 @@
         <div id="barras-areas"></div>
         <h3>Subáreas Prioritarias por Reforzar</h3>
         <ul id="lista-debilidades" class="lista-alerta"></ul>
+        <button id="btn-pdf-estudiante" class="btn-primary" style="margin-top: 1rem;">📄 Descargar Boletín Oficial (PDF)</button>
       </div>
     </section>
 
@@ -136,6 +148,19 @@
           <option value="I.E.T. Acuícola Miguel Nevado de Galerazamba">I.E.T. Acuícola Miguel Nevado de Galerazamba</option>
         </select>
 
+        <label>Salón / Grupo</label>
+        <select id="filtro-salon-ie">
+          <option value="TODOS">🏫 Institución General (Todos los salones)</option>
+          <option value="11-A">Grado 11° - Salón A</option>
+          <option value="11-B">Grado 11° - Salón B</option>
+          <option value="11-C">Grado 11° - Salón C</option>
+          <option value="11-D">Grado 11° - Salón D</option>
+          <option value="10-A">Grado 10° - Salón A</option>
+          <option value="10-B">Grado 10° - Salón B</option>
+          <option value="10-C">Grado 10° - Salón C</option>
+          <option value="10-D">Grado 10° - Salón D</option>
+        </select>
+
         <label>Tipo de Diagnóstico</label>
         <select id="filtro-mod-ie">
           <option value="simulacro_general">🏛️ Cortes Oficiales (Simulacro General)</option>
@@ -143,6 +168,7 @@
           <option value="TODAS">📊 Consolidado Total</option>
         </select>
         <div id="resumen-institucion"></div>
+        <button id="btn-pdf-institucion" class="btn-primary" style="margin-top: 1rem;">📄 Descargar Informe Institucional (PDF)</button>
       </div>
     </section>
 
@@ -161,20 +187,23 @@
 
         <div id="resumen-municipio"></div>
         <button id="btn-sincronizar" class="btn-secondary">Sincronizar datos pendientes</button>
+        <button id="btn-pdf-municipio" class="btn-primary" style="margin-top: 0.6rem;">📄 Descargar Informe Municipal (PDF)</button>
       </div>
     </section>
   </main>
 
-    <script src="./data/matematicas.js"></script>
+  <div id="zona-impresion-icfes" class="solo-impresion"></div>
+
+  <script src="./data/matematicas.js"></script>
   <script src="./data/lectura.js"></script>
   <script src="./data/sociales.js"></script>
   <script src="./data/ciencias.js"></script>
   <script src="./data/ingles.js"></script>
   <script src="./data/preguntas.js"></script>
-  <script src="./data/preguntas.js"></script>
   <script src="./js/db-offline.js"></script>
   <script src="./js/reportes.js"></script>
   <script src="./js/simulacro.js"></script>
+  <script src="./js/pdf-icfes.js"></script>
   <script src="./js/sync.js"></script>
 </body>
 </html>
