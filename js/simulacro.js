@@ -16,17 +16,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Control dinámico de modalidades
   const selectModalidad = document.getElementById('select-modalidad');
   const descModalidad = document.getElementById('desc-modalidad');
   const grupoArea = document.getElementById('grupo-area');
   const grupoCodigo = document.getElementById('grupo-codigo');
 
   const descripciones = {
-    reto_rapido: 'Entrenamiento ágil de 5 preguntas aleatorias para mantener el hábito de estudio sin afectar promedios oficiales.',
-    mini_simulacro: 'Prueba balanceada con preguntas de las 5 áreas ICFES para medir tu evolución semanal y velocidad.',
-    profundizacion: 'Enfoque intensivo en una sola área para detectar y corregir debilidades en subáreas específicas.',
-    simulacro_general: 'Evaluación oficial controlada por el municipio (4–5 cortes al año). Define el ranking institucional y municipal.'
+    reto_rapido: '5 preguntas aleatorias con pistas y explicación inmediata para estudio diario.',
+    mini_simulacro: '15 preguntas aleatorias balanceadas (3 por área) con retroalimentación.',
+    profundizacion: '10 preguntas aleatorias del área elegida con pistas y explicación paso a paso.',
+    simulacro_general: 'Prueba oficial sin pistas ni ayudas (condiciones reales ICFES). Controlada por el municipio.'
   };
 
   selectModalidad.addEventListener('change', () => {
@@ -45,10 +44,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const panelExamen = document.getElementById('panel-examen');
   const btnIniciar = document.getElementById('btn-iniciar');
   const btnSiguiente = document.getElementById('btn-siguiente');
+  const btnPista = document.getElementById('btn-pista');
+  const cajaPista = document.getElementById('caja-pista');
+  const cajaExplicacion = document.getElementById('caja-explicacion');
 
   function mezclar(array) {
     return [...array].sort(() => Math.random() - 0.5);
   }
+
+  btnPista.addEventListener('click', () => {
+    const p = preguntasActuales[indiceActual];
+    cajaPista.textContent = `💡 Pista: ${p.pista || 'Analiza cuidadosamente los datos clave del enunciado antes de descartar opciones.'}`;
+    cajaPista.classList.remove('hidden');
+  });
 
   btnIniciar.addEventListener('click', async () => {
     const nombre = document.getElementById('est-nombre').value.trim();
@@ -79,20 +87,32 @@ document.addEventListener('DOMContentLoaded', () => {
         alert(check.mensaje);
         return;
       }
-      simulacroId = check.simulacro.id;
-      preguntasActuales = [...BANCO_PREGUNTAS];
+            simulacroId = check.simulacro.id;
+      const cuotas = check.simulacro.preguntas_por_area || {
+        'Matemáticas': 5,
+        'Lectura Crítica': 5,
+        'Sociales y Ciudadanas': 5,
+        'Ciencias Naturales': 5,
+        'Inglés': 5
+      };
+      const ordenAreas = ['Matemáticas', 'Lectura Crítica', 'Sociales y Ciudadanas', 'Ciencias Naturales', 'Inglés'];
+      preguntasActuales = ordenAreas.flatMap(area => {
+        const limite = cuotas[area] || 5;
+        return mezclar(BANCO_PREGUNTAS.filter(p => p.area === area)).slice(0, limite);
+      });
     } else if (modalidad === 'profundizacion') {
       areaEvaluada = document.getElementById('filtro-area').value;
-      preguntasActuales = mezclar(BANCO_PREGUNTAS.filter(p => p.area === areaEvaluada));
+      preguntasActuales = mezclar(BANCO_PREGUNTAS.filter(p => p.area === areaEvaluada)).slice(0, 10);
     } else if (modalidad === 'reto_rapido') {
       preguntasActuales = mezclar(BANCO_PREGUNTAS).slice(0, 5);
     } else {
-      // mini_simulacro
-      preguntasActuales = mezclar(BANCO_PREGUNTAS);
+      // mini_simulacro: 3 aleatorias por área
+      const areas = ['Matemáticas', 'Lectura Crítica', 'Sociales y Ciudadanas', 'Ciencias Naturales', 'Inglés'];
+      preguntasActuales = areas.flatMap(a => mezclar(BANCO_PREGUNTAS.filter(p => p.area === a)).slice(0, 3));
     }
 
     if (preguntasActuales.length === 0) {
-      alert('No hay preguntas cargadas aún para esta selección.');
+      alert('Aún no hay preguntas cargadas en los archivos de materias.');
       return;
     }
 
@@ -107,11 +127,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function mostrarPregunta() {
     const p = preguntasActuales[indiceActual];
+    const esOficial = datosEstudiante.modalidad === 'simulacro_general';
+
     document.getElementById('contador-pregunta').textContent =
       `Pregunta ${indiceActual + 1} de ${preguntasActuales.length}`;
     document.getElementById('etiqueta-area').textContent = `${p.area} • ${p.subarea}`;
     document.getElementById('texto-contexto').textContent = p.contexto;
+       const graficoEl = document.getElementById('contenedor-grafico');
+    if (p.grafico) {
+      graficoEl.innerHTML = p.grafico;
+      graficoEl.classList.remove('hidden');
+    } else if (p.imagen) {
+      graficoEl.innerHTML = `<img src="${p.imagen}" alt="Gráfico de la pregunta">`;
+      graficoEl.classList.remove('hidden');
+    } else {
+      graficoEl.innerHTML = '';
+      graficoEl.classList.add('hidden');
+    }
     document.getElementById('texto-pregunta').textContent = p.pregunta;
+
+    // Resetear pista y explicación
+    cajaPista.classList.add('hidden');
+    cajaExplicacion.classList.add('hidden');
+    btnPista.classList.toggle('hidden', esOficial);
 
     const contenedor = document.getElementById('opciones-container');
     contenedor.innerHTML = '';
@@ -119,13 +157,34 @@ document.addEventListener('DOMContentLoaded', () => {
     p.opciones.forEach((opcion, idx) => {
       const btn = document.createElement('button');
       btn.className = 'opcion-btn';
-      if (respuestasUsuario[indiceActual] === idx) btn.classList.add('selected');
       btn.textContent = opcion;
+
       btn.addEventListener('click', () => {
+        // Si ya respondió en modo didáctico, bloquear cambio
+        if (!esOficial && respuestasUsuario[indiceActual] !== null) return;
+
         respuestasUsuario[indiceActual] = idx;
-        document.querySelectorAll('.opcion-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
+        const todosBtns = document.querySelectorAll('.opcion-btn');
+        todosBtns.forEach(b => b.classList.remove('selected', 'correcta', 'incorrecta'));
+
+        if (esOficial) {
+          btn.classList.add('selected');
+        } else {
+          // Retroalimentación inmediata
+          const acierto = idx === p.correcta;
+          btn.classList.add(acierto ? 'correcta' : 'incorrecta');
+          if (!acierto && todosBtns[p.correcta]) {
+            todosBtns[p.correcta].classList.add('correcta');
+          }
+          cajaExplicacion.className = acierto ? 'caja-explicacion' : 'caja-explicacion error';
+          cajaExplicacion.innerHTML = `
+            <strong>${acierto ? '✅ ¡Correcto!' : '❌ Respuesta incorrecta.'}</strong><br>
+            ${p.explicacion || 'La opción marcada corresponde al análisis correcto de la competencia evaluada.'}
+          `;
+          cajaExplicacion.classList.remove('hidden');
+        }
       });
+
       contenedor.appendChild(btn);
     });
 
@@ -139,7 +198,6 @@ document.addEventListener('DOMContentLoaded', () => {
       alert('Selecciona una respuesta antes de continuar.');
       return;
     }
-
     if (indiceActual < preguntasActuales.length - 1) {
       indiceActual++;
       mostrarPregunta();
@@ -187,16 +245,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const puntajeGlobal = pesoTotal > 0 ? Math.round((sumaPonderada / pesoTotal) * 5) : 0;
 
-    const resultado = {
+    DBOffline.guardarResultado({
       ...datosEstudiante,
       puntajeGlobal,
       puntajesPorArea,
       subareasFalladas,
       aciertosTotales,
       totalPreguntas: preguntasActuales.length
-    };
-
-    DBOffline.guardarResultado(resultado);
+    });
     SyncManager.intentarSincronizar();
 
     panelExamen.classList.add('hidden');

@@ -80,14 +80,22 @@
         <button id="btn-iniciar" class="btn-primary">Comenzar Ahora</button>
       </div>
 
-      <div id="panel-examen" class="card hidden">
+                  <div id="panel-examen" class="card hidden">
         <div class="examen-top">
           <span id="contador-pregunta">Pregunta 1 de 5</span>
           <span id="etiqueta-area" class="tag">Matemáticas</span>
         </div>
         <p id="texto-contexto" class="contexto"></p>
+        <div id="contenedor-grafico" class="grafico-box hidden"></div>
         <h3 id="texto-pregunta"></h3>
+
+        <button id="btn-pista" type="button" class="btn-pista">💡 Ver Pista Pedagógica</button>
+        <div id="caja-pista" class="caja-pista hidden"></div>
+
         <div id="opciones-container" class="opciones"></div>
+
+        <div id="caja-explicacion" class="caja-explicacion hidden"></div>
+
         <div class="examen-nav">
           <button id="btn-siguiente" class="btn-primary">Siguiente</button>
         </div>
@@ -157,6 +165,12 @@
     </section>
   </main>
 
+    <script src="./data/matematicas.js"></script>
+  <script src="./data/lectura.js"></script>
+  <script src="./data/sociales.js"></script>
+  <script src="./data/ciencias.js"></script>
+  <script src="./data/ingles.js"></script>
+  <script src="./data/preguntas.js"></script>
   <script src="./data/preguntas.js"></script>
   <script src="./js/db-offline.js"></script>
   <script src="./js/reportes.js"></script>

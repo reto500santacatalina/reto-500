@@ -1,9 +1,14 @@
-const CACHE_NAME = 'reto500-v3';
+const CACHE_NAME = 'reto500-v4';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/styles.css',
+  './data/matematicas.js',
+  './data/lectura.js',
+  './data/sociales.js',
+  './data/ciencias.js',
+  './data/ingles.js',
   './data/preguntas.js',
   './js/db-offline.js',
   './js/simulacro.js',

@@ -1,0 +1,122 @@
+const PREGUNTAS_MATEMATICAS = [
+  {
+    id: "MAT-01",
+    area: "Matemáticas",
+    subarea: "Estadística y Probabilidad",
+    competencia: "Interpretación y representación",
+    contexto: "En la I.E.T. Agropecuaria de Santa Catalina se registró la producción de yuca (en toneladas) de 4 parcelas escolares durante el semestre: Parcela A: 12 t, Parcela B: 18 t, Parcela C: 15 t y Parcela D: 15 t.",
+    pregunta: "¿Cuál es el promedio de producción por parcela en el semestre?",
+    pista: "Suma la producción de las 4 parcelas y divide el resultado entre el número total de parcelas.",
+    opciones: ["A. 12 toneladas", "B. 15 toneladas", "C. 16 toneladas", "D. 60 toneladas"],
+    correcta: 1,
+    explicacion: "El promedio (media aritmética) se obtiene sumando los datos (12 + 18 + 15 + 15 = 60) y dividiendo entre 4 parcelas: 60 / 4 = 15 toneladas."
+  },
+  {
+    id: "MAT-02",
+    area: "Matemáticas",
+    subarea: "Geometría y Medición",
+    competencia: "Formulación y ejecución",
+    contexto: "Un estanque piscícola en Galerazamba tiene forma rectangular de 20 metros de largo por 10 metros de ancho y una profundidad uniforme de 1,5 metros.",
+    pregunta: "¿Cuál es el volumen máximo de agua que puede contener el estanque?",
+    pista: "El volumen de un prisma rectangular es igual a: largo × ancho × profundidad.",
+    opciones: ["A. 30 metros cúbicos", "B. 200 metros cúbicos", "C. 300 metros cúbicos", "D. 450 metros cúbicos"],
+    correcta: 2,
+    explicacion: "Multiplicamos las tres dimensiones: 20 m × 10 m = 200 m² de área base; luego 200 m² × 1,5 m de profundidad = 300 metros cúbicos."
+  },
+  {
+    id: "MAT-03",
+    area: "Matemáticas",
+    subarea: "Álgebra y Cálculo",
+    competencia: "Formulación y ejecución",
+    contexto: "El transporte en mototaxi o buseta desde Loma Arena hasta la cabecera municipal cuesta $4.000 por trayecto. Un estudiante realiza 2 trayectos diarios de lunes a viernes.",
+    pregunta: "¿Cuál expresión permite calcular el gasto total G en transporte durante S semanas?",
+    pista: "Calcula primero cuánto gasta el estudiante en un solo día, luego en una semana de 5 días y multiplica por S.",
+    opciones: ["A. G = 4.000 × S", "B. G = 8.000 × S", "C. G = 20.000 × S", "D. G = 40.000 × S"],
+    correcta: 3,
+    explicacion: "En un día gasta 2 × $4.000 = $8.000. En 5 días de clase (1 semana) gasta 5 × $8.000 = $40.000. Por tanto, en S semanas gasta 40.000 × S."
+  },
+  {
+    id: "MAT-04",
+    area: "Matemáticas",
+    subarea: "Estadística y Probabilidad",
+    competencia: "Argumentación",
+    contexto: "En un curso de grado 11° hay 18 mujeres y 12 hombres. El coordinador elegirá al azar a un estudiante para representar al colegio en las olimpiadas departamentales.",
+    pregunta: "¿Cuál es la probabilidad de que la persona elegida sea un hombre?",
+    pista: "Divide la cantidad de casos favorables (hombres) entre el total de estudiantes del salón.",
+    opciones: ["A. 12 / 18", "B. 12 / 30", "C. 18 / 30", "D. 1 / 12"],
+    correcta: 1,
+    explicacion: "El total de estudiantes es 18 + 12 = 30. Como hay 12 hombres, la probabilidad es casos favorables sobre posibles: 12 / 30 (que equivale al 40%)."
+  },
+  {
+    id: "MAT-05",
+    area: "Matemáticas",
+    subarea: "Geometría y Medición",
+    competencia: "Interpretación y representación",
+    contexto: "Se desea cercar con malla un terreno cuadrado destinado a una huerta escolar cuya área total es de 144 metros cuadrados.",
+    pregunta: "¿Cuántos metros lineales de malla se necesitan para rodear todo el perímetro del terreno?",
+    pista: "Encuentra primero cuánto mide un solo lado sacando la raíz cuadrada del área, y luego multiplica por 4 lados.",
+    opciones: ["A. 12 metros", "B. 36 metros", "C. 48 metros", "D. 72 metros"],
+    correcta: 2,
+    explicacion: "Si el área de un cuadrado es 144 m², cada lado mide √144 = 12 m. El perímetro de los 4 lados es 4 × 12 m = 48 metros."
+  },
+  {
+    id: "MAT-06",
+    area: "Matemáticas",
+    subarea: "Álgebra y Cálculo",
+    competencia: "Interpretación y representación",
+    contexto: "Una cooperativa de salineros empaca sal marina en bultos de 50 kg. El costo fijo diario de operación es de $60.000 y cada bulto empacado tiene un costo adicional de $2.000.",
+    pregunta: "Si en un día se empacan 40 bultos, ¿cuál es el costo total de producción de ese día?",
+    pista: "Multiplica el costo por bulto por los 40 bultos y súmale el costo fijo diario.",
+    opciones: ["A. $80.000", "B. $100.000", "C. $140.000", "D. $200.000"],
+    correcta: 2,
+    explicacion: "La función de costo es C(x) = 60.000 + 2.000x. Al reemplazar x = 40: 60.000 + (2.000 × 40) = 60.000 + 80.000 = $140.000."
+  },
+  {
+    id: "MAT-07",
+    area: "Matemáticas",
+    subarea: "Razones y Proporciones",
+    competencia: "Formulación y ejecución",
+    contexto: "Para preparar un abono orgánico líquido se mezclan 3 litros de melaza por cada 15 litros de agua.",
+    pregunta: "Si se tienen 45 litros de agua, ¿cuántos litros de melaza se deben agregar para mantener exactamente la misma proporción?",
+    pista: "Observa por cuánto se multiplicó la cantidad de agua (de 15 a 45) y aplica ese mismo factor a la melaza.",
+    opciones: ["A. 6 litros", "B. 9 litros", "C. 12 litros", "D. 15 litros"],
+    correcta: 1,
+    explicacion: "45 litros de agua es el triple de 15 litros (45 / 15 = 3). Para conservar la proporción, multiplicamos la melaza por 3: 3 × 3 = 9 litros."
+  },
+  {
+    id: "MAT-08",
+    area: "Matemáticas",
+    subarea: "Estadística y Probabilidad",
+    competencia: "Interpretación y representación",
+    contexto: "Los puntajes de un estudiante en 5 simulacros de Matemáticas fueron: 55, 62, 58, 70 y 62.",
+    pregunta: "¿Cuál es la mediana de este conjunto de puntajes?",
+    pista: "Ordena primero los 5 números de menor a mayor y ubica el valor que queda exactamente en la mitad.",
+    opciones: ["A. 58", "B. 61,4", "C. 62", "D. 70"],
+    correcta: 2,
+    explicacion: "Al ordenar los datos de menor a mayor: 55, 58, 62, 62, 70. El dato central (posición 3) es 62."
+  },
+  {
+    id: "MAT-09",
+    area: "Matemáticas",
+    subarea: "Porcentajes y Finanzas",
+    competencia: "Formulación y ejecución",
+    contexto: "Una tienda de insumos agrícolas ofrece un descuento del 20% sobre un bulto de fertilizante cuyo precio normal es de $150.000.",
+    pregunta: "¿Cuánto debe pagar un agricultor por el bulto aplicando el descuento?",
+    pista: "Calcula el 10% dividiendo entre 10, duplícalo para obtener el 20% y réstalo al precio original.",
+    opciones: ["A. $30.000", "B. $120.000", "C. $130.000", "D. $135.000"],
+    correcta: 1,
+    explicacion: "El 20% de $150.000 es 0,20 × 150.000 = $30.000 de descuento. Al restarlo del precio inicial: $150.000 - $30.000 = $120.000."
+  },
+  {
+    id: "MAT-10",
+    area: "Matemáticas",
+    subarea: "Geometría y Trigonometría",
+    competencia: "Argumentación",
+    contexto: "Una escalera de 5 metros de longitud se apoya contra una pared vertical. La base de la escalera queda separada 3 metros de la pared sobre el suelo horizontal.",
+    pregunta: "¿A qué altura sobre la pared llega el extremo superior de la escalera?",
+    pista: "Aplica el Teorema de Pitágoras (hipotenusa² = cateto₁² + cateto₂²), donde la escalera es la hipotenusa.",
+    opciones: ["A. 2 metros", "B. 4 metros", "C. 5 metros", "D. 8 metros"],
+    correcta: 1,
+    explicacion: "Por Pitágoras: 5² = 3² + h² → 25 = 9 + h² → h² = 16 → h = √16 = 4 metros (triángulo rectángulo notable 3-4-5)."
+  }
+];
