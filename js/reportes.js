@@ -4,7 +4,6 @@ const Reportes = {
     const nube = await SyncManager.obtenerDatosNube();
     if (!nube) return { datos: locales, fuente: 'Modo Offline (solo este dispositivo)' };
 
-    // Combinar nube + pendientes locales sin duplicar por ID
     const mapa = new Map();
     nube.forEach(item => mapa.set(item.id, item));
     locales.forEach(item => {
@@ -13,45 +12,82 @@ const Reportes = {
     return { datos: Array.from(mapa.values()), fuente: 'Nube Municipal en Tiempo Real' };
   },
 
+  filtrarPorTipo(datos, filtro) {
+    if (filtro === 'simulacro_general') {
+      return datos.filter(r => r.modalidad === 'simulacro_general');
+    }
+    if (filtro === 'PRACTICA') {
+      return datos.filter(r => r.modalidad !== 'simulacro_general');
+    }
+    return datos;
+  },
+
   renderEstudiante() {
-    const ultimo = DBOffline.obtenerUltimoResultado();
+    const todosLocales = DBOffline.obtenerTodos();
+    const ultimo = todosLocales.length ? todosLocales[todosLocales.length - 1] : null;
+    const oficiales = todosLocales.filter(r => r.modalidad === 'simulacro_general');
+    const ultimoOficial = oficiales.length ? oficiales[oficiales.length - 1] : null;
+
     const scoreEl = document.getElementById('puntaje-global');
+    const oficialEl = document.getElementById('puntaje-oficial');
     const barrasEl = document.getElementById('barras-areas');
     const debilidadesEl = document.getElementById('lista-debilidades');
 
     if (!ultimo) {
       scoreEl.textContent = '0';
-      barrasEl.innerHTML = '<p class="desc">Aún no has realizado ningún simulacro.</p>';
+      oficialEl.textContent = '--';
+      barrasEl.innerHTML = '<p class="desc">Aún no has realizado ningún entrenamiento.</p>';
       debilidadesEl.innerHTML = '';
       return;
     }
 
     scoreEl.textContent = ultimo.puntajeGlobal;
+    oficialEl.textContent = ultimoOficial ? ultimoOficial.puntajeGlobal : '--';
     barrasEl.innerHTML = '';
 
-    Object.entries(ultimo.puntajesPorArea).forEach(([area, puntaje]) => {
-      if (puntaje === null) return;
-      const color = puntaje >= 70 ? '#16a34a' : puntaje >= 50 ? '#ea580c' : '#dc2626';
+    // Promedio acumulado por área en todo el historial del estudiante
+    const areas = ['Matemáticas', 'Lectura Crítica', 'Sociales y Ciudadanas', 'Ciencias Naturales', 'Inglés'];
+    areas.forEach(area => {
+      const vals = todosLocales
+        .map(r => r.puntajesPorArea ? r.puntajesPorArea[area] : null)
+        .filter(v => v !== null && v !== undefined);
+
+      if (vals.length === 0) return;
+      const prom = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+      const color = prom >= 70 ? '#16a34a' : prom >= 50 ? '#ea580c' : '#dc2626';
+
       barrasEl.innerHTML += `
         <div class="barra-item">
           <div class="barra-header">
-            <span>${area}</span>
-            <span>${puntaje} / 100</span>
+            <span>${area} <small style="color:#64748b;">(${vals.length} pruebas)</small></span>
+            <span>${prom} / 100</span>
           </div>
           <div class="barra-track">
-            <div class="barra-fill" style="width:${puntaje}%; background:${color}"></div>
+            <div class="barra-fill" style="width:${prom}%; background:${color}"></div>
           </div>
         </div>
       `;
     });
 
+    // Subáreas más falladas históricamente por el estudiante
+    const conteoSub = {};
+    todosLocales.forEach(r => {
+      (r.subareasFalladas || []).forEach(f => {
+        const k = `${f.area}|${f.subarea}|${f.competencia}`;
+        conteoSub[k] = (conteoSub[k] || 0) + 1;
+      });
+    });
+
+    const ordenadas = Object.entries(conteoSub).sort((a, b) => b[1] - a[1]).slice(0, 5);
     debilidadesEl.innerHTML = '';
-    if (ultimo.subareasFalladas.length === 0) {
-      debilidadesEl.innerHTML = '<li style="background:#dcfce7; border-color:#16a34a;">¡Excelente! No tuviste fallos en este reto.</li>';
+
+    if (ordenadas.length === 0) {
+      debilidadesEl.innerHTML = '<li style="background:#dcfce7; border-color:#16a34a;">¡Excelente! Sin fallos recurrentes detectados.</li>';
     } else {
-      ultimo.subareasFalladas.forEach(item => {
+      ordenadas.forEach(([clave, veces]) => {
+        const [area, subarea, comp] = clave.split('|');
         debilidadesEl.innerHTML += `
-          <li><strong>${item.area}:</strong> Reforzar <em>${item.subarea}</em> (${item.competencia}).</li>
+          <li><strong>${area}:</strong> Reforzar <em>${subarea}</em> (${comp}) — ${veces} fallo(s).</li>
         `;
       });
     }
@@ -59,21 +95,23 @@ const Reportes = {
 
   async renderInstitucion() {
     const ieSeleccionada = document.getElementById('select-reporte-ie').value;
+    const filtroMod = document.getElementById('filtro-mod-ie').value;
     const contenedor = document.getElementById('resumen-institucion');
-    contenedor.innerHTML = '<p style="margin-top:1rem; color:#64748b;">Cargando datos institucionales...</p>';
+    contenedor.innerHTML = '<p style="margin-top:1rem; color:#64748b;">Analizando datos institucionales...</p>';
 
     const { datos, fuente } = await this.obtenerDatasetGlobal();
-    const todos = datos.filter(r => r.institucion === ieSeleccionada);
+    const deEstaIE = datos.filter(r => r.institucion === ieSeleccionada);
+    const filtrados = this.filtrarPorTipo(deEstaIE, filtroMod);
 
-    if (todos.length === 0) {
-      contenedor.innerHTML = `<p style="margin-top:1rem; color:#64748b;">No hay simulacros registrados aún para esta institución (${fuente}).</p>`;
+    if (filtrados.length === 0) {
+      contenedor.innerHTML = `<p style="margin-top:1rem; color:#64748b;">Sin registros en esta modalidad para ${ieSeleccionada} (${fuente}).</p>`;
       return;
     }
 
-    const promedioGlobal = Math.round(todos.reduce((acc, r) => acc + r.puntajeGlobal, 0) / todos.length);
+    const promedioGlobal = Math.round(filtrados.reduce((acc, r) => acc + r.puntajeGlobal, 0) / filtrados.length);
 
     const conteoFallas = {};
-    todos.forEach(r => {
+    filtrados.forEach(r => {
       (r.subareasFalladas || []).forEach(f => {
         const clave = `${f.area} - ${f.subarea}`;
         conteoFallas[clave] = (conteoFallas[clave] || 0) + 1;
@@ -85,42 +123,44 @@ const Reportes = {
       .slice(0, 5);
 
     let htmlFallas = topFallas.length
-      ? topFallas.map(([tema, cant]) => `<li><strong>${tema}:</strong> ${cant} fallos registrados</li>`).join('')
-      : '<li style="background:#dcfce7; border-color:#16a34a;">Sin debilidades críticas registradas.</li>';
+      ? topFallas.map(([tema, cant]) => `<li><strong>${tema}:</strong> ${cant} fallos acumulados</li>`).join('')
+      : '<li style="background:#dcfce7; border-color:#16a34a;">Sin debilidades críticas en este corte.</li>';
 
     contenedor.innerHTML = `
       <p style="font-size:0.78rem; color:#1e40af; margin-top:0.5rem;">Fuente: ${fuente}</p>
       <div class="score-box" style="margin-top:0.75rem;">
-        <span class="score-label">Promedio Institucional (${todos.length} simulacros)</span>
+        <span class="score-label">Promedio Institucional (${filtrados.length} pruebas)</span>
         <strong>${promedioGlobal}</strong>
         <span class="score-max">/ 500</span>
       </div>
-      <h3>Focos de Refuerzo en Aula (Top Debilidades)</h3>
+      <h3>Focos de Intervención Pedagógica (Subáreas más débiles)</h3>
       <ul class="lista-alerta">${htmlFallas}</ul>
     `;
   },
 
   async renderMunicipio() {
+    const filtroMod = document.getElementById('filtro-mod-muni').value;
     const contenedor = document.getElementById('resumen-municipio');
-    contenedor.innerHTML = '<p style="color:#64748b;">Consultando consolidado de Santa Catalina...</p>';
+    contenedor.innerHTML = '<p style="color:#64748b;">Consolidando indicadores de Santa Catalina...</p>';
 
     const { datos, fuente } = await this.obtenerDatasetGlobal();
+    const filtrados = this.filtrarPorTipo(datos, filtroMod);
     const instituciones = [
       'I.E.T. Agropecuaria Felipe Santiago Escobar',
       'I.E. Académica y Técnica de Loma Arena',
       'I.E.T. Acuícola Miguel Nevado de Galerazamba'
     ];
 
-    if (datos.length === 0) {
-      contenedor.innerHTML = '<p style="color:#64748b;">Realiza el primer simulacro para inaugurar las estadísticas de Santa Catalina.</p>';
+    if (filtrados.length === 0) {
+      contenedor.innerHTML = `<p style="color:#64748b; margin-top:0.8rem;">Aún no hay registros en esta modalidad para el municipio (${fuente}).</p>`;
       return;
     }
 
-    const promedioMuni = Math.round(datos.reduce((acc, r) => acc + r.puntajeGlobal, 0) / datos.length);
+    const promedioMuni = Math.round(filtrados.reduce((acc, r) => acc + r.puntajeGlobal, 0) / filtrados.length);
     const pendientes = DBOffline.obtenerPendientes().length;
 
     let filasIE = instituciones.map(ie => {
-      const regs = datos.filter(r => r.institucion === ie);
+      const regs = filtrados.filter(r => r.institucion === ie);
       const prom = regs.length ? Math.round(regs.reduce((a, b) => a + b.puntajeGlobal, 0) / regs.length) : 'Sin datos';
       return `
         <div class="stat-row">
@@ -130,15 +170,28 @@ const Reportes = {
       `;
     }).join('');
 
+    // Brecha crítica municipal
+    const conteoMuni = {};
+    filtrados.forEach(r => {
+      (r.subareasFalladas || []).forEach(f => {
+        const clave = `${f.area}: ${f.subarea}`;
+        conteoMuni[clave] = (conteoMuni[clave] || 0) + 1;
+      });
+    });
+    const brechaTop = Object.entries(conteoMuni).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const htmlBrechas = brechaTop.map(([t, c]) => `<li><strong>${t}</strong> (${c} fallos)</li>`).join('');
+
     contenedor.innerHTML = `
-      <p style="font-size:0.78rem; color:#1e40af; margin-bottom:0.75rem;">Fuente: ${fuente}</p>
+      <p style="font-size:0.78rem; color:#1e40af; margin:0.6rem 0;">Fuente: ${fuente}</p>
       <div class="score-box">
-        <span class="score-label">Promedio Municipal Santa Catalina (${datos.length} pruebas)</span>
+        <span class="score-label">Promedio Municipal Santa Catalina (${filtrados.length} pruebas)</span>
         <strong>${promedioMuni}</strong>
         <span class="score-max">/ 500</span>
       </div>
       <h3>Comparativa por Institución Educativa</h3>
       ${filasIE}
+      <h3>Prioridades de Política Educativa Municipal</h3>
+      <ul class="lista-alerta">${htmlBrechas || '<li style="background:#dcfce7;border-color:#16a34a;">Sin brechas registradas</li>'}</ul>
       <p style="margin-top:1rem; font-size:0.85rem; color:#64748b;">
         Pendientes en este teléfono por subir: <strong>${pendientes}</strong>
       </p>
@@ -146,6 +199,6 @@ const Reportes = {
   }
 };
 
-document.getElementById('select-reporte-ie')?.addEventListener('change', () => {
-  Reportes.renderInstitucion();
-});
+document.getElementById('select-reporte-ie')?.addEventListener('change', () => Reportes.renderInstitucion());
+document.getElementById('filtro-mod-ie')?.addEventListener('change', () => Reportes.renderInstitucion());
+document.getElementById('filtro-mod-muni')?.addEventListener('change', () => Reportes.renderMunicipio());

@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // Navegación por pestañas
   const tabBtns = document.querySelectorAll('.tab-btn');
   const views = document.querySelectorAll('.view');
 
@@ -17,7 +16,26 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Estado del simulacro
+  // Control dinámico de modalidades
+  const selectModalidad = document.getElementById('select-modalidad');
+  const descModalidad = document.getElementById('desc-modalidad');
+  const grupoArea = document.getElementById('grupo-area');
+  const grupoCodigo = document.getElementById('grupo-codigo');
+
+  const descripciones = {
+    reto_rapido: 'Entrenamiento ágil de 5 preguntas aleatorias para mantener el hábito de estudio sin afectar promedios oficiales.',
+    mini_simulacro: 'Prueba balanceada con preguntas de las 5 áreas ICFES para medir tu evolución semanal y velocidad.',
+    profundizacion: 'Enfoque intensivo en una sola área para detectar y corregir debilidades en subáreas específicas.',
+    simulacro_general: 'Evaluación oficial controlada por el municipio (4–5 cortes al año). Define el ranking institucional y municipal.'
+  };
+
+  selectModalidad.addEventListener('change', () => {
+    const mod = selectModalidad.value;
+    descModalidad.textContent = descripciones[mod];
+    grupoArea.classList.toggle('hidden', mod !== 'profundizacion');
+    grupoCodigo.classList.toggle('hidden', mod !== 'simulacro_general');
+  });
+
   let preguntasActuales = [];
   let indiceActual = 0;
   let respuestasUsuario = [];
@@ -28,7 +46,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnIniciar = document.getElementById('btn-iniciar');
   const btnSiguiente = document.getElementById('btn-siguiente');
 
-  btnIniciar.addEventListener('click', () => {
+  function mezclar(array) {
+    return [...array].sort(() => Math.random() - 0.5);
+  }
+
+  btnIniciar.addEventListener('click', async () => {
     const nombre = document.getElementById('est-nombre').value.trim();
     if (!nombre) {
       alert('Por favor ingresa el nombre del estudiante.');
@@ -37,19 +59,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const institucion = document.getElementById('est-institucion').value;
     const grado = document.getElementById('est-grado').value;
-    const areaSeleccionada = document.getElementById('filtro-area').value;
+    const modalidad = selectModalidad.value;
+    let simulacroId = 'LIBRE';
+    let areaEvaluada = 'TODAS';
 
-    datosEstudiante = { nombre, institucion, grado, areaEvaluada: areaSeleccionada };
+    if (modalidad === 'simulacro_general') {
+      const codigo = document.getElementById('codigo-simulacro').value;
+      if (!codigo.trim()) {
+        alert('Ingresa el código de autorización del Simulacro General.');
+        return;
+      }
+      btnIniciar.disabled = true;
+      btnIniciar.textContent = 'Verificando autorización...';
+      const check = await SyncManager.validarSimulacroOficial(codigo);
+      btnIniciar.disabled = false;
+      btnIniciar.textContent = 'Comenzar Ahora';
 
-    preguntasActuales = areaSeleccionada === 'TODAS'
-      ? [...BANCO_PREGUNTAS]
-      : BANCO_PREGUNTAS.filter(p => p.area === areaSeleccionada);
+      if (!check.valido) {
+        alert(check.mensaje);
+        return;
+      }
+      simulacroId = check.simulacro.id;
+      preguntasActuales = [...BANCO_PREGUNTAS];
+    } else if (modalidad === 'profundizacion') {
+      areaEvaluada = document.getElementById('filtro-area').value;
+      preguntasActuales = mezclar(BANCO_PREGUNTAS.filter(p => p.area === areaEvaluada));
+    } else if (modalidad === 'reto_rapido') {
+      preguntasActuales = mezclar(BANCO_PREGUNTAS).slice(0, 5);
+    } else {
+      // mini_simulacro
+      preguntasActuales = mezclar(BANCO_PREGUNTAS);
+    }
 
     if (preguntasActuales.length === 0) {
-      alert('No hay preguntas disponibles para esta área.');
+      alert('No hay preguntas cargadas aún para esta selección.');
       return;
     }
 
+    datosEstudiante = { nombre, institucion, grado, modalidad, simulacroId, areaEvaluada };
     indiceActual = 0;
     respuestasUsuario = new Array(preguntasActuales.length).fill(null);
 
@@ -83,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     btnSiguiente.textContent = indiceActual === preguntasActuales.length - 1
-      ? 'Finalizar y Ver Resultados'
+      ? 'Finalizar y Ver Diagnóstico'
       : 'Siguiente';
   }
 
@@ -122,14 +169,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // Puntaje por área (0 a 100)
     const puntajesPorArea = {};
     areas.forEach(a => {
       const { aciertos, total } = conteoAreas[a];
       puntajesPorArea[a] = total > 0 ? Math.round((aciertos / total) * 100) : null;
     });
 
-    // Fórmula ponderada oficial ICFES Saber 11 (Inglés vale 1, las otras 4 valen 3)
     let sumaPonderada = 0;
     let pesoTotal = 0;
     areas.forEach(a => {
@@ -154,7 +199,6 @@ document.addEventListener('DOMContentLoaded', () => {
     DBOffline.guardarResultado(resultado);
     SyncManager.intentarSincronizar();
 
-    // Reiniciar vista de examen y saltar a resultados
     panelExamen.classList.add('hidden');
     panelInicio.classList.remove('hidden');
     document.querySelector('[data-view="vista-estudiante"]').click();

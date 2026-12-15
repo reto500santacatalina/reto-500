@@ -18,17 +18,18 @@
   </header>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-view="vista-simulacro">Simulacro</button>
-    <button class="tab-btn" data-view="vista-estudiante">Mi Progreso</button>
+    <button class="tab-btn active" data-view="vista-simulacro">Practicar</button>
+    <button class="tab-btn" data-view="vista-estudiante">Mi Diagnóstico</button>
     <button class="tab-btn" data-view="vista-institucion">Institución</button>
     <button class="tab-btn" data-view="vista-municipio">Municipio</button>
   </nav>
 
   <main class="container">
-    <!-- VISTA 1: REGISTRO Y SIMULACRO -->
+    <!-- VISTA 1: CONFIGURACIÓN DE MODALIDAD Y EXAMEN -->
     <section id="vista-simulacro" class="view active">
       <div id="panel-inicio" class="card">
-        <h2>Configurar Reto</h2>
+        <h2>Configurar Entrenamiento</h2>
+        
         <label>Nombre completo del estudiante</label>
         <input type="text" id="est-nombre" placeholder="Ej. María Pérez">
 
@@ -45,22 +46,43 @@
           <option value="10">Grado 10°</option>
         </select>
 
-        <label>Área a evaluar</label>
-        <select id="filtro-area">
-          <option value="TODAS">Simulacro Integral (Todas las áreas)</option>
-          <option value="Matemáticas">Matemáticas</option>
-          <option value="Lectura Crítica">Lectura Crítica</option>
-          <option value="Sociales y Ciudadanas">Sociales y Ciudadanas</option>
-          <option value="Ciencias Naturales">Ciencias Naturales</option>
-          <option value="Inglés">Inglés</option>
+        <label>Modalidad de Prueba</label>
+        <select id="select-modalidad">
+          <option value="reto_rapido">⚡ Reto Rápido (5 preguntas mixtas • Práctica diaria)</option>
+          <option value="mini_simulacro">🎯 Mini Simulacro (10 preguntas balanceadas • Seguimiento)</option>
+          <option value="profundizacion">🔬 Profundización por Área (Enfoque temático)</option>
+          <option value="simulacro_general">🏛️ Simulacro General Oficial (Corte Municipal)</option>
         </select>
 
-        <button id="btn-iniciar" class="btn-primary">Iniciar Simulacro</button>
+        <p id="desc-modalidad" class="info-box">
+          Entrenamiento ágil de 5 preguntas aleatorias para mantener el hábito de estudio sin afectar promedios oficiales.
+        </p>
+
+        <!-- Selector visible solo en Profundización -->
+        <div id="grupo-area" class="hidden">
+          <label>Selecciona el Área a Profundizar</label>
+          <select id="filtro-area">
+            <option value="Matemáticas">Matemáticas</option>
+            <option value="Lectura Crítica">Lectura Crítica</option>
+            <option value="Sociales y Ciudadanas">Sociales y Ciudadanas</option>
+            <option value="Ciencias Naturales">Ciencias Naturales</option>
+            <option value="Inglés">Inglés</option>
+          </select>
+        </div>
+
+        <!-- Campo visible solo en Simulacro General -->
+        <div id="grupo-codigo" class="hidden">
+          <label>Código de Autorización del Simulacro Oficial</label>
+          <input type="text" id="codigo-simulacro" placeholder="Ej. CATALINA1" style="text-transform: uppercase;">
+          <small class="hint">Solicita este código a tu docente cuando el corte municipal esté habilitado.</small>
+        </div>
+
+        <button id="btn-iniciar" class="btn-primary">Comenzar Ahora</button>
       </div>
 
       <div id="panel-examen" class="card hidden">
         <div class="examen-top">
-          <span id="contador-pregunta">Pregunta 1 de 10</span>
+          <span id="contador-pregunta">Pregunta 1 de 5</span>
           <span id="etiqueta-area" class="tag">Matemáticas</span>
         </div>
         <p id="texto-contexto" class="contexto"></p>
@@ -72,40 +94,63 @@
       </div>
     </section>
 
-    <!-- VISTA 2: ANALÍTICA ESTUDIANTE -->
+    <!-- VISTA 2: DIAGNÓSTICO ESTUDIANTE -->
     <section id="vista-estudiante" class="view">
       <div class="card">
-        <h2>Resultados del Estudiante</h2>
-        <div class="score-box">
-          <span class="score-label">Puntaje Global Estimado</span>
-          <strong id="puntaje-global">0</strong>
-          <span class="score-max">/ 500</span>
+        <h2>Mi Diagnóstico Integral</h2>
+        <div class="grid-2">
+          <div class="score-box">
+            <span class="score-label">Último Puntaje</span>
+            <strong id="puntaje-global">0</strong>
+            <span class="score-max">/ 500</span>
+          </div>
+          <div class="score-box alt">
+            <span class="score-label">Simulacro Oficial</span>
+            <strong id="puntaje-oficial">--</strong>
+            <span class="score-max">/ 500</span>
+          </div>
         </div>
-        <h3>Desempeño por Área (0 - 100)</h3>
+        <h3>Mapa de Dominio por Área (Histórico Personal)</h3>
         <div id="barras-areas"></div>
-        <h3>Subáreas por Mejorar (Prioridad)</h3>
+        <h3>Subáreas Prioritarias por Reforzar</h3>
         <ul id="lista-debilidades" class="lista-alerta"></ul>
       </div>
     </section>
 
-    <!-- VISTA 3: ANALÍTICA INSTITUCIONAL -->
+    <!-- VISTA 3: DIAGNÓSTICO INSTITUCIONAL -->
     <section id="vista-institucion" class="view">
       <div class="card">
         <h2>Diagnóstico por Institución</h2>
+        <label>Institución Educativa</label>
         <select id="select-reporte-ie">
           <option value="I.E.T. Agropecuaria Felipe Santiago Escobar">I.E.T. Agropecuaria Felipe Santiago Escobar</option>
           <option value="I.E. Académica y Técnica de Loma Arena">I.E. Académica y Técnica de Loma Arena</option>
           <option value="I.E.T. Acuícola Miguel Nevado de Galerazamba">I.E.T. Acuícola Miguel Nevado de Galerazamba</option>
         </select>
+
+        <label>Tipo de Diagnóstico</label>
+        <select id="filtro-mod-ie">
+          <option value="simulacro_general">🏛️ Cortes Oficiales (Simulacro General)</option>
+          <option value="PRACTICA">⚡ Entrenamiento (Retos, Minis y Profundización)</option>
+          <option value="TODAS">📊 Consolidado Total</option>
+        </select>
         <div id="resumen-institucion"></div>
       </div>
     </section>
 
-    <!-- VISTA 4: ANALÍTICA MUNICIPAL -->
+    <!-- VISTA 4: DIAGNÓSTICO MUNICIPAL -->
     <section id="vista-municipio" class="view">
       <div class="card">
         <h2>Consolidado Santa Catalina</h2>
-        <p class="desc">Comparativa institucional y focos de política educativa municipal.</p>
+        <p class="desc">Evaluación comparativa y política educativa municipal.</p>
+        
+        <label>Enfoque del Reporte Municipal</label>
+        <select id="filtro-mod-muni">
+          <option value="simulacro_general">🏛️ Medición Oficial (Simulacros Generales)</option>
+          <option value="PRACTICA">⚡ Actividad de Práctica Autónoma</option>
+          <option value="TODAS">📊 Todas las Modalidades</option>
+        </select>
+
         <div id="resumen-municipio"></div>
         <button id="btn-sincronizar" class="btn-secondary">Sincronizar datos pendientes</button>
       </div>

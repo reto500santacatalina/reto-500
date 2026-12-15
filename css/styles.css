@@ -87,3 +87,9 @@ input, select {
   border-radius: 6px; margin-bottom: 0.5rem; font-size: 0.88rem;
 }
 .stat-row { display: flex; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+
+.info-box { background: #eff6ff; color: #1e3a8a; padding: 0.7rem; border-radius: 8px; font-size: 0.85rem; margin-top: 0.6rem; line-height: 1.35; }
+.hint { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 0.3rem; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+.score-box.alt { background: #f0fdf4; }
+.score-box.alt strong { color: var(--success); }
