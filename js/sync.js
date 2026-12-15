@@ -46,6 +46,87 @@ const SyncManager = {
     }
   },
 
+    async registrarEstudiante(datos) {
+    const aliasLimpio = datos.alias.trim();
+    const id = `${aliasLimpio.toLowerCase()}_${datos.institucion.slice(0, 10).replace(/\s+/g, '')}`;
+    const nuevoPerfil = { id, alias: aliasLimpio, pin: datos.pin, institucion: datos.institucion, grado: datos.grado, salon: datos.salon };
+
+    // Guardar copia local para respaldo offline
+    const locales = JSON.parse(localStorage.getItem('reto500_usuarios_locales') || '[]');
+    if (locales.some(u => u.alias.toLowerCase() === aliasLimpio.toLowerCase())) {
+      return { ok: false, mensaje: 'Ese Alias ya está registrado en este dispositivo. Usa otro o inicia sesión.' };
+    }
+
+    if (navigator.onLine) {
+      try {
+        // Verificar si el alias ya existe en la nube
+        const check = await fetch(`${this.SUPABASE_URL}/rest/v1/estudiantes?alias=ilike.${encodeURIComponent(aliasLimpio)}&select=id`, {
+          headers: { 'apikey': this.SUPABASE_KEY, 'Authorization': `Bearer ${this.SUPABASE_KEY}` }
+        });
+        if (check.ok) {
+          const existentes = await check.json();
+          if (existentes.length > 0) {
+            return { ok: false, mensaje: 'Ese Alias ya fue registrado por otro estudiante. Agrega tu apellido o inicial (ej. María Gómez).' };
+          }
+        }
+
+        const res = await fetch(`${this.SUPABASE_URL}/rest/v1/estudiantes`, {
+          method: 'POST',
+          headers: {
+            'apikey': this.SUPABASE_KEY,
+            'Authorization': `Bearer ${this.SUPABASE_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify(nuevoPerfil)
+        });
+        if (!res.ok) return { ok: false, mensaje: 'No se pudo completar el registro en la nube. Intenta de nuevo.' };
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    locales.push(nuevoPerfil);
+    localStorage.setItem('reto500_usuarios_locales', JSON.stringify(locales));
+    return { ok: true, perfil: nuevoPerfil };
+  },
+
+  async iniciarSesionEstudiante(alias, pin) {
+    const aliasLimpio = alias.trim();
+    // 1. Buscar primero en la nube si hay internet
+    if (navigator.onLine) {
+      try {
+        const res = await fetch(`${this.SUPABASE_URL}/rest/v1/estudiantes?alias=ilike.${encodeURIComponent(aliasLimpio)}&select=*`, {
+          headers: { 'apikey': this.SUPABASE_KEY, 'Authorization': `Bearer ${this.SUPABASE_KEY}` }
+        });
+        if (res.ok) {
+          const lista = await res.json();
+          if (lista.length === 0) {
+            return { ok: false, mensaje: 'Usuario no encontrado. Toca el botón "Registrarme" para crear tu cuenta primero.' };
+          }
+          const user = lista[0];
+          if (String(user.pin) !== String(pin)) {
+            return { ok: false, mensaje: 'PIN incorrecto. Verifica los 4 dígitos e intenta de nuevo.' };
+          }
+          return { ok: true, perfil: user };
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // 2. Respaldo offline si no hay internet
+    const locales = JSON.parse(localStorage.getItem('reto500_usuarios_locales') || '[]');
+    const localUser = locales.find(u => u.alias.toLowerCase() === aliasLimpio.toLowerCase());
+    if (!localUser) {
+      return { ok: false, mensaje: 'Usuario no encontrado localmente. Conéctate a internet o regístrate primero.' };
+    }
+    if (String(localUser.pin) !== String(pin)) {
+      return { ok: false, mensaje: 'PIN incorrecto.' };
+    }
+    return { ok: true, perfil: localUser };
+  },
+
   async descargarConfiguracionSimulacros() {
     if (!navigator.onLine) return;
     try {

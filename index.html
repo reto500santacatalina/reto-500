@@ -31,40 +31,58 @@
   <main class="container">
     <!-- VISTA 1: CONFIGURACIÓN DE MODALIDAD Y EXAMEN -->
     <section id="vista-simulacro" class="view active">
-      <div id="panel-inicio" class="card">
-        <h2>Configurar Entrenamiento</h2>
-        
-                <label>Nombre o Alias del estudiante</label>
-        <input type="text" id="est-nombre" placeholder="Ej. María P. (Sin número de documento)">
+            <!-- PASO A: ACCESO O REGISTRO DE ESTUDIANTE -->
+      <div id="panel-auth" class="card">
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <button id="tab-login" type="button" class="btn-primary">Iniciar Sesión</button>
+          <button id="tab-registro" type="button" class="btn-secondary" style="margin-top:0;">Registrarme</button>
+        </div>
 
-        <label>PIN Personal (4 dígitos para proteger tu diagnóstico)</label>
-        <input type="password" id="est-pin" maxlength="4" inputmode="numeric" placeholder="Ej. 1234">
+        <h2 id="titulo-auth">Iniciar Sesión</h2>
+        <p id="desc-auth" class="desc">Ingresa tu Alias y tu PIN de 4 dígitos registrados.</p>
 
-        <label>Institución Educativa</label>
-        <select id="est-institucion">
-          <option value="I.E.T. Agropecuaria Felipe Santiago Escobar">I.E.T. Agropecuaria Felipe Santiago Escobar</option>
-          <option value="I.E. Académica y Técnica de Loma Arena">I.E. Académica y Técnica de Loma Arena</option>
-          <option value="I.E.T. Acuícola Miguel Nevado de Galerazamba">I.E.T. Acuícola Miguel Nevado de Galerazamba</option>
-        </select>
+        <label>Nombre o Alias (Sin número de documento)</label>
+        <input type="text" id="auth-alias" placeholder="Ej. María P.">
 
-        <div class="grid-2" style="margin-top:0.5rem; margin-bottom:0;">
-          <div>
-            <label style="margin-top:0;">Grado</label>
-            <select id="est-grado">
-              <option value="11">Grado 11°</option>
-              <option value="10">Grado 10°</option>
-            </select>
-          </div>
-          <div>
-            <label style="margin-top:0;">Salón / Grupo</label>
-            <select id="est-salon">
-              <option value="A">Salón A (01)</option>
-              <option value="B">Salón B (02)</option>
-              <option value="C">Salón C (03)</option>
-              <option value="D">Salón D (04)</option>
-            </select>
+        <label>PIN Personal (4 dígitos)</label>
+        <input type="password" id="auth-pin" maxlength="4" inputmode="numeric" placeholder="••••">
+
+        <!-- Campos visibles solo al tocar "Registrarme" -->
+        <div id="campos-registro" class="hidden">
+          <label>Institución Educativa</label>
+          <select id="auth-institucion">
+            <option value="I.E.T. Agropecuaria Felipe Santiago Escobar">I.E.T. Agropecuaria Felipe Santiago Escobar</option>
+            <option value="I.E. Académica y Técnica de Loma Arena">I.E. Académica y Técnica de Loma Arena</option>
+            <option value="I.E.T. Acuícola Miguel Nevado de Galerazamba">I.E.T. Acuícola Miguel Nevado de Galerazamba</option>
+          </select>
+
+          <div class="grid-2" style="margin-top:0.5rem; margin-bottom:0;">
+            <div>
+              <label style="margin-top:0;">Grado</label>
+              <select id="auth-grado">
+                <option value="11">Grado 11°</option>
+                <option value="10">Grado 10°</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:0;">Salón / Grupo</label>
+              <select id="auth-salon">
+                <option value="A">Salón A (01)</option>
+                <option value="B">Salón B (02)</option>
+                <option value="C">Salón C (03)</option>
+                <option value="D">Salón D (04)</option>
+              </select>
+            </div>
           </div>
         </div>
+
+        <button id="btn-ejecutar-auth" class="btn-primary">Entrar a Practicar</button>
+      </div>
+
+      <!-- PASO B: ELEGIR MODALIDAD (Visible solo con sesión iniciada) -->
+      <div id="panel-inicio" class="card hidden">
+        <h2>Configurar Entrenamiento</h2>
+        <p id="bienvenida-estudiante" class="info-box" style="margin-bottom:0.8rem;"></p>
 
         <label>Modalidad de Prueba</label>
         <select id="select-modalidad">

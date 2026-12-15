@@ -27,24 +27,16 @@ const Reportes = {
     return datos;
   },
 
-    async obtenerResultadosEstudianteActivo() {
-    let perfil = JSON.parse(localStorage.getItem('reto500_perfil') || 'null');
-    if (!perfil || !perfil.nombre || !perfil.pin) {
-      const nombre = prompt('Inicia sesión para ver tu diagnóstico.\nEscribe tu Nombre o Alias exacto:');
-      if (!nombre || !nombre.trim()) return null;
-      const pin = prompt('Escribe tu PIN personal de 4 dígitos:');
-      if (!pin || pin.trim().length < 4) return null;
-      const institucion = document.getElementById('est-institucion').value;
-      const grado = document.getElementById('est-grado').value;
-      const salon = document.getElementById('est-salon').value;
-      perfil = { nombre: nombre.trim(), pin: pin.trim(), institucion, grado, salon };
-      localStorage.setItem('reto500_perfil', JSON.stringify(perfil));
+  async obtenerResultadosEstudianteActivo() {
+    const perfil = JSON.parse(localStorage.getItem('reto500_perfil') || 'null');
+    if (!perfil || !perfil.alias || !perfil.pin) {
+      return null;
     }
 
     const { datos } = await this.obtenerDatasetGlobal();
     const propios = datos.filter(r =>
-      (r.nombre || '').trim().toLowerCase() === perfil.nombre.toLowerCase() &&
-      String(r.pin_estudiante || '0000') === String(perfil.pin)
+      (r.nombre || '').trim().toLowerCase() === perfil.alias.trim().toLowerCase() &&
+      String(r.pin_estudiante || '') === String(perfil.pin)
     );
     return { perfil, propios };
   },
@@ -58,26 +50,25 @@ const Reportes = {
 
     const sesion = await this.obtenerResultadosEstudianteActivo();
     if (!sesion) {
-      subtituloEl.textContent = '🔒 Inicia sesión con tu Alias y PIN de 4 dígitos para ver tus resultados.';
+      subtituloEl.textContent = '🔒 Inicia sesión en la pestaña "Practicar" con tu Alias y PIN de 4 dígitos.';
       scoreEl.textContent = '--';
       oficialEl.textContent = '--';
-      barrasEl.innerHTML = '<p class="desc">Debes iniciar sesión o completar tu primer reto para ver tu diagnóstico personal.</p>';
+      barrasEl.innerHTML = '<p class="desc">Debes iniciar sesión o registrarte para ver tu diagnóstico personal.</p>';
       debilidadesEl.innerHTML = '';
       return;
     }
 
     const { perfil, propios } = sesion;
-    subtituloEl.textContent = `Estudiante: ${perfil.nombre} • ${perfil.institucion} (${perfil.grado}°-${perfil.salon})`;
+    subtituloEl.textContent = `Estudiante: ${perfil.alias} • ${perfil.institucion} (${perfil.grado}°-${perfil.salon})`;
 
     if (!propios.length) {
       scoreEl.textContent = '0';
       oficialEl.textContent = '--';
-      barrasEl.innerHTML = '<p class="desc">No tienes pruebas registradas aún con este Alias y PIN. ¡Realiza tu primer reto en la pestaña Practicar!</p>';
+      barrasEl.innerHTML = '<p class="desc">No tienes pruebas registradas aún. ¡Realiza tu primer reto en la pestaña Practicar!</p>';
       debilidadesEl.innerHTML = '';
       return;
     }
 
-    // Ordenar del más antiguo al más reciente
     propios.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
     const ultimo = propios[propios.length - 1];
     const oficiales = propios.filter(r => r.modalidad === 'simulacro_general');
@@ -139,7 +130,7 @@ const Reportes = {
     const filtroMod = document.getElementById('filtro-mod-ie').value;
     const contenedor = document.getElementById('resumen-institucion');
 
-        if (!this.institucionesDesbloqueadas.has(ieSeleccionada) && !this.accesoConcedidoMuni) {
+    if (!this.institucionesDesbloqueadas.has(ieSeleccionada) && !this.accesoConcedidoMuni) {
       const pin = prompt(`Ingresa el PIN docente para ${ieSeleccionada}:`);
       const limpio = pin ? pin.trim().toUpperCase() : '';
       if (limpio === this.PINES.MUNICIPIO) {

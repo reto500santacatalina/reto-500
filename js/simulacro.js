@@ -16,34 +16,91 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Autocompletar perfil local sin pedir documentos de identidad
-    function actualizarBarraSesion() {
+  const panelAuth = document.getElementById('panel-auth');
+  const panelInicio = document.getElementById('panel-inicio');
+  const panelExamen = document.getElementById('panel-examen');
+  let modoRegistro = false;
+
+  document.getElementById('tab-login').addEventListener('click', () => {
+    modoRegistro = false;
+    document.getElementById('tab-login').className = 'btn-primary';
+    document.getElementById('tab-registro').className = 'btn-secondary';
+    document.getElementById('titulo-auth').textContent = 'Iniciar Sesión';
+    document.getElementById('desc-auth').textContent = 'Ingresa tu Alias y tu PIN de 4 dígitos registrados.';
+    document.getElementById('campos-registro').classList.add('hidden');
+    document.getElementById('btn-ejecutar-auth').textContent = 'Entrar a Practicar';
+  });
+
+  document.getElementById('tab-registro').addEventListener('click', () => {
+    modoRegistro = true;
+    document.getElementById('tab-registro').className = 'btn-primary';
+    document.getElementById('tab-login').className = 'btn-secondary';
+    document.getElementById('titulo-auth').textContent = 'Crear Cuenta Nueva';
+    document.getElementById('desc-auth').textContent = 'Regístrate una sola vez con un Alias y un PIN de 4 dígitos.';
+    document.getElementById('campos-registro').classList.remove('hidden');
+    document.getElementById('btn-ejecutar-auth').textContent = 'Registrarme y Entrar';
+  });
+
+  function renderEstadoSesion() {
     const p = JSON.parse(localStorage.getItem('reto500_perfil') || 'null');
     const infoEl = document.getElementById('info-sesion-activa');
-    if (p && p.nombre) {
-      infoEl.textContent = `👤 ${p.nombre} • ${p.grado}°-${p.salon} (${p.institucion.split(' ').slice(-2).join(' ')})`;
+    if (p && p.alias) {
+      infoEl.textContent = `👤 ${p.alias} • ${p.grado}°-${p.salon}`;
+      document.getElementById('bienvenida-estudiante').innerHTML =
+        `Hola <strong>${p.alias}</strong> • ${p.institucion} (<strong>${p.grado}°-${p.salon}</strong>)`;
+      panelAuth.classList.add('hidden');
+      panelInicio.classList.remove('hidden');
     } else {
       infoEl.textContent = '👤 Sin sesión iniciada';
+      panelAuth.classList.remove('hidden');
+      panelInicio.classList.add('hidden');
     }
   }
 
-  const perfilGuardado = JSON.parse(localStorage.getItem('reto500_perfil') || 'null');
-  if (perfilGuardado) {
-    document.getElementById('est-nombre').value = perfilGuardado.nombre || '';
-    document.getElementById('est-pin').value = perfilGuardado.pin || '';
-    document.getElementById('est-institucion').value = perfilGuardado.institucion || '';
-    document.getElementById('est-grado').value = perfilGuardado.grado || '11';
-    document.getElementById('est-salon').value = perfilGuardado.salon || 'A';
-  }
-  actualizarBarraSesion();
+  document.getElementById('btn-ejecutar-auth').addEventListener('click', async () => {
+    const alias = document.getElementById('auth-alias').value.trim();
+    const pin = document.getElementById('auth-pin').value.trim();
+    if (!alias || pin.length !== 4) {
+      alert('Escribe un Alias válido y un PIN numérico exacto de 4 dígitos.');
+      return;
+    }
 
-  document.getElementById('btn-cambiar-sesion')?.addEventListener('click', () => {
+    const btnAuth = document.getElementById('btn-ejecutar-auth');
+    btnAuth.disabled = true;
+    btnAuth.textContent = 'Verificando...';
+
+    let respuesta;
+    if (modoRegistro) {
+      const institucion = document.getElementById('auth-institucion').value;
+      const grado = document.getElementById('auth-grado').value;
+      const salon = document.getElementById('auth-salon').value;
+      respuesta = await SyncManager.registrarEstudiante({ alias, pin, institucion, grado, salon });
+    } else {
+      respuesta = await SyncManager.iniciarSesionEstudiante(alias, pin);
+    }
+
+    btnAuth.disabled = false;
+    btnAuth.textContent = modoRegistro ? 'Registrarme y Entrar' : 'Entrar a Practicar';
+
+    if (!respuesta.ok) {
+      alert(respuesta.mensaje);
+      return;
+    }
+
+    localStorage.setItem('reto500_perfil', JSON.stringify(respuesta.perfil));
+    renderEstadoSesion();
+  });
+
+  document.getElementById('btn-cambiar-sesion').addEventListener('click', () => {
     localStorage.removeItem('reto500_perfil');
-    document.getElementById('est-nombre').value = '';
-    document.getElementById('est-pin').value = '';
-    actualizarBarraSesion();
+    document.getElementById('auth-alias').value = '';
+    document.getElementById('auth-pin').value = '';
+    panelExamen.classList.add('hidden');
+    renderEstadoSesion();
     document.querySelector('[data-view="vista-simulacro"]').click();
   });
+
+  renderEstadoSesion();
 
   const selectModalidad = document.getElementById('select-modalidad');
   const descModalidad = document.getElementById('desc-modalidad');
@@ -69,8 +126,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let respuestasUsuario = [];
   let datosEstudiante = {};
 
-  const panelInicio = document.getElementById('panel-inicio');
-  const panelExamen = document.getElementById('panel-examen');
   const btnIniciar = document.getElementById('btn-iniciar');
   const btnSiguiente = document.getElementById('btn-siguiente');
   const btnPista = document.getElementById('btn-pista');
@@ -88,16 +143,17 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   btnIniciar.addEventListener('click', async () => {
-        const nombre = document.getElementById('est-nombre').value.trim();
-    const pin = document.getElementById('est-pin').value.trim();
-    if (!nombre || pin.length < 4) {
-      alert('Ingresa tu nombre/alias y un PIN personal de 4 dígitos.');
+    const perfil = JSON.parse(localStorage.getItem('reto500_perfil') || 'null');
+    if (!perfil || !perfil.alias) {
+      alert('Inicia sesión primero con tu Alias y PIN.');
       return;
     }
 
-    const institucion = document.getElementById('est-institucion').value;
-    const grado = document.getElementById('est-grado').value;
-    const salon = document.getElementById('est-salon').value;
+    const nombre = perfil.alias;
+    const pin = perfil.pin;
+    const institucion = perfil.institucion;
+    const grado = perfil.grado;
+    const salon = perfil.salon;
     const modalidad = selectModalidad.value;
     let simulacroId = 'LIBRE';
     let areaEvaluada = 'TODAS';
@@ -142,9 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-        datosEstudiante = { nombre, pin_estudiante: pin, institucion, grado, salon, modalidad, simulacroId, areaEvaluada };
-    localStorage.setItem('reto500_perfil', JSON.stringify({ nombre, pin, institucion, grado, salon }));
-    actualizarBarraSesion();
+    datosEstudiante = { nombre, pin_estudiante: pin, institucion, grado, salon, modalidad, simulacroId, areaEvaluada };
     indiceActual = 0;
     respuestasUsuario = new Array(preguntasActuales.length).fill(null);
 

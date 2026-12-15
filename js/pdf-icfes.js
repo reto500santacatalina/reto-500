@@ -19,7 +19,7 @@ const GeneradorPDF = {
     setTimeout(() => window.print(), 250);
   },
 
-    async generarBoletinEstudiante() {
+  async generarBoletinEstudiante() {
     const sesion = await Reportes.obtenerResultadosEstudianteActivo();
     if (!sesion || !sesion.propios.length) {
       alert('Inicia sesión con tu Alias y PIN y realiza al menos un simulacro antes de generar tu boletín.');
@@ -27,6 +27,7 @@ const GeneradorPDF = {
     }
     const todos = sesion.propios;
     const ultimo = todos[todos.length - 1];
+    const perfil = sesion.perfil;
     const fecha = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
     const areas = ['Matemáticas', 'Lectura Crítica', 'Sociales y Ciudadanas', 'Ciencias Naturales', 'Inglés'];
 
@@ -64,12 +65,12 @@ const GeneradorPDF = {
 
       <table class="icfes-meta">
         <tr>
-          <td><strong>Estudiante:</strong> ${ultimo.nombre}</td>
-          <td><strong>Grado y Salón:</strong> ${ultimo.grado}° - Salón ${ultimo.salon || 'A'}</td>
+          <td><strong>Estudiante:</strong> ${perfil.alias}</td>
+          <td><strong>Grado y Salón:</strong> ${perfil.grado}° - Salón ${perfil.salon || 'A'}</td>
           <td><strong>Fecha:</strong> ${fecha}</td>
         </tr>
         <tr>
-          <td colspan="2"><strong>Institución Educativa:</strong> ${ultimo.institucion}</td>
+          <td colspan="2"><strong>Institución Educativa:</strong> ${perfil.institucion}</td>
           <td><strong>Pruebas acumuladas:</strong> ${todos.length}</td>
         </tr>
       </table>
@@ -103,15 +104,12 @@ const GeneradorPDF = {
   },
 
   async generarInformeInstitucional() {
-    if (!Reportes.accesoConcedidoIE) {
-      alert('Desbloquea primero la vista institucional con tu PIN docente.');
-      return;
-    }
-        const ie = document.getElementById('select-reporte-ie').value;
+    const ie = document.getElementById('select-reporte-ie').value;
     if (!Reportes.institucionesDesbloqueadas.has(ie) && !Reportes.accesoConcedidoMuni) {
       alert(`Desbloquea primero la vista de ${ie} con su PIN docente.`);
       return;
     }
+
     const salonSel = document.getElementById('filtro-salon-ie').value;
     const filtro = document.getElementById('filtro-mod-ie').value;
     const { datos } = await Reportes.obtenerDatasetGlobal();
